@@ -96,7 +96,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="wrap">
     <div class="how">
       <h3 id="howT">跟著這樣做</h3>
-      <div class="howfig"><svg id="howFig" viewBox="0 -12 120 152" aria-hidden="true"></svg><p id="howSay" aria-hidden="true"></p></div>
+      <div class="howfig"><svg id="howFig" viewBox="0 -2 120 140" aria-hidden="true"></svg><p id="howSay" aria-hidden="true"></p></div>
       <div><ol id="howSteps"></ol><p class="warn" id="howTip"></p></div>
     </div>
   </div>
@@ -268,7 +268,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <canvas id="cv"></canvas>
   <div class="cnt" id="cnt"><b id="cNum">0</b><span id="cOf">/ 10 下</span></div>
   <div class="meter" id="meter" aria-hidden="true"><i id="mFill"></i><u id="mMark"></u></div>
-  <div class="demo" aria-hidden="true"><small>跟我做</small><svg id="dFig" viewBox="0 -12 120 152"></svg><p id="dSay"></p></div>
+  <div class="demo" aria-hidden="true"><small>跟我做</small><svg id="dFig" viewBox="0 -2 120 140"></svg><p id="dSay"></p></div>
   <div class="cue" id="cue" aria-live="polite"></div>
   <div class="ovl" id="ovl" hidden></div>
 </div>
@@ -371,8 +371,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261221-2330';
-const APP_V = '20261221-2330';
+import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261221-2345';
+const APP_V = '20261221-2345';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -389,85 +389,68 @@ const pts = a => a.map(p => p.join(',')).join(' ');
 // 人物：依協會繪本的爺爺、奶奶造型（Q 版大頭、深咖啡粗外框、閉眼笑）
 const OUT = '#4a2f2a';
 const LOOK = {
-  ama: { skin: '#f6ddd2', shirt: '#8a4f6e', pants: '#5a2d4f', shoe: '#6b5a55', hair: '#a3a6aa' },
-  agong: { skin: '#d9a593', shirt: '#7a9e6a', pants: '#1f4560', shoe: '#1d2a44', hair: '#9a9da1' },
+  ama: { skin: '#f8e0d4', shirt: '#9a5a7c', pants: '#5e3255', shoe: '#7a665f', hair: '#b4b7bb' },
+  agong: { skin: '#e2b4a2', shirt: '#7fa86e', pants: '#24506e', shoe: '#22304c', hair: '#a5a8ac' },
 };
 const WHO = { arms: 'ama', wings: 'agong', stand: 'agong', march: 'ama', sway: 'ama', reach: 'agong' };
 const ln = (pp, w, col) => `<polyline points="${pp}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-// 一團圓形先畫外框再補色，合成一朵有外框的「雲」（捲髮用）
-const cloud = (cs, fill, w = 2.4) => cs.map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${OUT}" stroke-width="${w}"/>`).join('') + cs.map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"/>`).join('');
-const ring = (hx, hy, rad, degs, r, dx = 0) => degs.map(d => [hx + dx + Math.cos(d * Math.PI / 180) * rad, hy + Math.sin(d * Math.PI / 180) * rad, r]);
-function head([hx, hy], side, who) {
-  const L = LOOK[who], R = 16;
+const r1 = n => Math.round(n * 10) / 10;
+// 一團圓先畫外框再補色，合成一朵有外框的雲（奶奶的捲髮）
+const cloud = (cs, fill, w = 2.4) => cs.map(([x, y, r]) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r}" fill="${fill}" stroke="${OUT}" stroke-width="${w}"/>`).join('') + cs.map(([x, y, r]) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r}" fill="${fill}"/>`).join('');
+const ring = (cx, cy, rad, degs, r) => degs.map(d => [cx + Math.cos(d * Math.PI / 180) * rad, cy + Math.sin(d * Math.PI / 180) * rad, r]);
+const RAD = Math.PI / 180;
+
+// 可愛版人物：頭和身體是同一塊（一起移動、一起傾斜），只有手腳會動
+// P：ch 椅子、st 0 坐→1 站、lean 身體傾斜角度、aL/aR 手臂角度（0 往下、90 平舉、180 舉高）、bL/bR 手肘彎、kL/kR 抬膝
+function chara(P, who = 'ama') {
+  const L = LOOK[who] || LOOK.ama, hipY = 94 - 12 * P.st;
   let s = '';
+  if (P.ch > .5) s += `<g fill="${C.chair}" stroke="${OUT}" stroke-width="1.8"><rect x="38" y="56" width="44" height="40" rx="8"/><rect x="38" y="98" width="6" height="30" rx="3"/><rect x="76" y="98" width="6" height="30" rx="3"/><rect x="34" y="92" width="52" height="8" rx="4"/></g>`;
+  for (const d of [-1, 1]) {
+    const lift = d < 0 ? P.kL : P.kR;
+    let knee = [60 + d * (10 - 2.5 * P.st), hipY + 7 + 13 * P.st], foot = [60 + d * 9, 126];
+    if (lift) { knee = [knee[0] + d * 1.5, knee[1] - 9 * lift]; foot = [foot[0] + d, foot[1] - 15 * lift]; }
+    const leg = [[60 + d * 7, hipY], knee, foot].map(p => p.map(r1).join(',')).join(' ');
+    s += ln(leg, 17, OUT) + ln(leg, 12.5, L.pants);
+    s += `<ellipse cx="${r1(foot[0] + d * 1.5)}" cy="${r1(foot[1] + 2.5)}" rx="8.6" ry="5.4" fill="${L.shoe}" stroke="${OUT}" stroke-width="2"/><ellipse cx="${r1(foot[0] + d * 1.5 - 2.6)}" cy="${r1(foot[1] + .8)}" rx="2.3" ry="1" fill="#fff" opacity=".7"/>`;
+  }
+  // 身體＋頭（同一組，一起傾斜）
+  s += `<g transform="translate(60 ${r1(hipY)}) rotate(${r1(P.lean)})">`;
+  s += `<ellipse cx="0" cy="-17" rx="16.5" ry="19" fill="${L.shirt}" stroke="${OUT}" stroke-width="2.4"/>`;
+  if (who === 'agong') s += `<path d="M-7,-35 L0,-27 L7,-35" fill="${L.shirt}" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="0" cy="-21" r="1.6" fill="#4f7a45"/><circle cx="0" cy="-12" r="1.6" fill="#4f7a45"/>`;
+  else s += `<path d="M-6.5,-35 q6.5,6.5 13,0" fill="${L.skin}" stroke="${OUT}" stroke-width="1.6"/><path d="M-10,-24 q-2,6 0,12" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".5"/>`;
+  if (who === 'ama') s += cloud(ring(0, -54, 19, [155, 180, 205, 230, 255, 280, 305, 330, 355, 25], 8.5), L.hair);
+  else s += [-1, 1].map(d => `<circle cx="${d * 18.5}" cy="-48" r="5.2" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/><ellipse cx="${d * 16.5}" cy="-56" rx="4.2" ry="7.5" fill="${L.hair}" stroke="${OUT}" stroke-width="1.8"/>`).join('');
+  s += `<circle cx="0" cy="-50" r="18.5" fill="${L.skin}" stroke="${OUT}" stroke-width="2.4"/>`;
   if (who === 'ama') {
-    s += cloud(ring(hx, hy - 1, 17, side ? [100, 125, 150, 175, 200, 225, 250, 275, 300, 330] : [150, 172, 195, 218, 241, 264, 287, 310, 333, 356, 18, 38], 8, side ? -3 : 0), L.hair);
+    s += cloud(ring(0, -50, 16, [208, 234, 260, 286, 312, 336], 6.2), L.hair, 2);
+    s += `<path d="M-9,-71 q4,-3 7,0 M5,-73 q3,-2 6,1" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".85"/>`;
+    s += `<circle cx="13" cy="-66" r="3.8" fill="#ff8a1c" stroke="#c75f00" stroke-width=".7"/><path d="M13,-69.6 q2.6,-3 4.8,-1.3 q-2.4,1.8 -4.8,1.3z" fill="#3e9a55"/>`;
   } else {
-    if (!side) s += [-1, 1].map(d => `<circle cx="${hx + d * R}" cy="${hy + 2}" r="4.6" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`).join('');
-    else s += `<circle cx="${hx - 3}" cy="${hy + 2}" r="4.6" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`;
-    s += (side ? [-1] : [-1, 1]).map(d => `<ellipse cx="${hx + d * (R - 2) - (side ? 3 : 0)}" cy="${hy - 4}" rx="3.6" ry="6.5" fill="${L.hair}" stroke="${OUT}" stroke-width="1.8"/>`).join('');
+    s += `<path d="M-10,-61 q3,-6 10,-7" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>`;
+    s += [-1, 1].map(d => `<path d="M${d * 6.8 - 3.2},-54.5 q3.2,-2.4 6.4,0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>`).join('');
   }
-  s += `<circle cx="${hx}" cy="${hy}" r="${R}" fill="${L.skin}" stroke="${OUT}" stroke-width="2.3"/>`;
-  if (who === 'ama') {
-    s += cloud(ring(hx, hy, 14.5, side ? [205, 228, 252, 276] : [205, 228, 252, 276, 300, 324], 5.6, side ? -2 : 0), L.hair, 2);
-    s += `<path d="M${hx - 9},${hy - 17} q4,-3 7,0 M${hx + 5},${hy - 19} q3,-2 6,1" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".85"/>`;
-  } else {
-    s += `<path d="M${hx - 9},${hy - 8} q2,-5 8,-6.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".9"/>`;
+  s += [-1, 1].map(d => `<path d="M${d * 6.8 - 3.6},-47.5 q3.6,-3.4 7.2,0" stroke="${OUT}" stroke-width="2.1" fill="none" stroke-linecap="round"/><ellipse cx="${d * 11.5}" cy="-42" rx="4.2" ry="2.8" fill="#f29a8a" opacity=".6"/>`).join('');
+  s += `<ellipse cx="0" cy="-44" rx="1.7" ry="1.3" fill="#c9806e"/><path d="M-3.8,-39.5 q3.8,3.8 7.6,0" stroke="${OUT}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  // 手臂（從肩膀出發，跟著身體）
+  for (const [d, a, b] of [[-1, P.aL, P.bL], [1, P.aR, P.bR]]) {
+    const sx = d * 12.5, sy = -29, ex = sx + d * Math.sin(a * RAD) * 11.5, ey = sy + Math.cos(a * RAD) * 11.5;
+    const hx = ex + d * Math.sin((a + b) * RAD) * 10.5, hy = ey + Math.cos((a + b) * RAD) * 10.5;
+    const arm = [[sx, sy], [ex, ey], [hx, hy]].map(p => p.map(r1).join(',')).join(' ');
+    s += ln(arm, 14, OUT) + ln(arm, 10, L.shirt) + `<circle cx="${r1(hx)}" cy="${r1(hy)}" r="5.6" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`;
   }
-  const eye = (x, y) => `<path d="M${x - 3.2},${y} q3.2,-2.6 6.4,0" stroke="${OUT}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
-  const wr = (x, y, d) => `<path d="M${x + d * 4.4},${y - .6} l${d * 1.8},-.7 M${x + d * 4.4},${y + .9} l${d * 1.8},.5" stroke="${OUT}" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".7"/>`;
-  if (side) {
-    s += eye(hx + 7, hy + 1) + wr(hx + 7, hy + 1, -1);
-    s += `<path d="M${hx + R - 1},${hy + 2} q3,1.5 .5,4" stroke="${OUT}" stroke-width="1.6" fill="${L.skin}" stroke-linecap="round"/>`;
-    s += `<circle cx="${hx + 5}" cy="${hy + 6.5}" r="2.8" fill="#e89a8f" opacity=".45"/><path d="M${hx + 6},${hy + 9} q3,2.2 6,-.4" stroke="${OUT}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
-  } else {
-    if (who === 'agong') s += `<path d="M${hx - 8},${hy - 3.5} l3.5,-.8 M${hx + 4.5},${hy - 4.3} l3.5,.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
-    s += eye(hx - 5.5, hy + 1) + eye(hx + 5.5, hy + 1) + wr(hx - 5.5, hy + 1, -1) + wr(hx + 5.5, hy + 1, 1);
-    s += `<path d="M${hx - .8},${hy + 3} q3,1.2 .8,3.6" stroke="${OUT}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
-    s += `<circle cx="${hx - 9}" cy="${hy + 6}" r="2.8" fill="#e89a8f" opacity=".45"/><circle cx="${hx + 9}" cy="${hy + 6}" r="2.8" fill="#e89a8f" opacity=".45"/>`;
-    s += `<path d="M${hx - 4},${hy + 8.2} q4,3.2 8,0" stroke="${OUT}" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M${hx - 6.6},${hy + 7} q-.9,1.5 .2,2.8 M${hx + 6.6},${hy + 7} q.9,1.5 -.2,2.8" stroke="${OUT}" stroke-width=".9" fill="none" opacity=".6"/>`;
-  }
-  return s;
+  return s + '</g>';
 }
-function person(p, side, who = 'ama') {
-  const L = LOOK[who] || LOOK.ama;
-  let s = '';
-  if (p.chair === 'front') s += `<g fill="${C.chair}" stroke="${OUT}" stroke-width="1.6"><rect x="40" y="46" width="40" height="40" rx="7"/><rect x="39" y="90" width="6" height="38" rx="3"/><rect x="75" y="90" width="6" height="38" rx="3"/><rect x="36" y="84" width="48" height="8" rx="4"/></g>`;
-  if (p.chair === 'side') s += `<g fill="${C.chair}" stroke="${OUT}" stroke-width="1.6"><rect x="28" y="54" width="6" height="74" rx="3"/><rect x="61" y="99" width="6" height="29" rx="3"/><rect x="28" y="94" width="40" height="7" rx="3.5"/></g>`;
-  for (const l of p.legs) s += ln(pts(l), 15.5, OUT);
-  for (const l of p.legs) s += ln(pts(l), 11.5, L.pants);
-  for (const l of p.legs) { const cx = l[2][0] + (side ? 4 : 0), cy = l[2][1] + 2;
-    s += `<ellipse cx="${cx}" cy="${cy}" rx="${side ? 9.5 : 8}" ry="5" fill="${L.shoe}" stroke="${OUT}" stroke-width="2"/><ellipse cx="${cx - 2.5}" cy="${cy - 1.6}" rx="2.2" ry=".9" fill="#fff" opacity=".7"/>`; }
-  const [nx, ny] = p.neck, [ix, iy] = p.hip, body = `${nx},${ny + 3} ${ix},${iy}`;
-  s += ln(body, 32, OUT) + ln(body, 28, L.shirt);
-  const at = k => [nx + (ix - nx) * k, ny + 3 + (iy - ny - 3) * k];
-  if (who === 'agong') {
-    s += `<path d="M${nx - 6.5},${ny + 1} L${nx},${ny + 7} L${nx + 6.5},${ny + 1}" fill="${L.shirt}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>`;
-    s += [.42, .7].map(k => { const [x, y] = at(k); return `<circle cx="${x}" cy="${y}" r="1.4" fill="#4f7a45"/>`; }).join('');
-  } else {
-    s += `<path d="M${nx - 5},${ny + 1.5} q5,5 10,0" fill="${L.skin}" stroke="${OUT}" stroke-width="1.4"/>`;
-    const [x, y] = at(.5); s += `<path d="M${x - 5},${y - 6} q2,5 0,10" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55"/>`;
-  }
-  for (const a of p.arms) s += ln(pts(a), 13.5, OUT) + ln(pts(a), 10, L.shirt);
-  for (const a of p.arms) s += `<circle cx="${a[2][0]}" cy="${a[2][1]}" r="5.4" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`;
-  return s + head(p.head, side, who);
-}
-const seatF = { chair: 'front', head: [60, 24], neck: [60, 40], hip: [60, 80], legs: [[[53, 82], [50, 98], [50, 125]], [[67, 82], [70, 98], [70, 125]]] };
-const standF = { head: [60, 20], neck: [60, 36], hip: [60, 76], legs: [[[53, 76], [52, 101], [52, 126]], [[67, 76], [68, 101], [68, 126]]] };
-const armsDown = [[[49, 44], [42, 62], [43, 78]], [[71, 44], [78, 62], [77, 78]]];
+const SEAT = { ch: 1, st: 0, lean: 0, aL: 10, aR: 10, bL: 8, bR: 8, kL: 0, kR: 0 };
+const STAND = { ...SEAT, ch: 0, st: 1 };
 const POSES = {
-  arms: [{ ...seatF, arms: armsDown }, { ...seatF, arms: [[[49, 44], [35, 30], [28, 10]], [[71, 44], [85, 30], [92, 10]]] }],
-  wings: [{ ...seatF, arms: armsDown }, { ...seatF, arms: [[[49, 44], [32, 43], [15, 40]], [[71, 44], [88, 43], [105, 40]]] }],
-  stand: [
-    { chair: 'side', side: 1, head: [54, 46], neck: [55, 60], hip: [48, 92], legs: [[[48, 92], [76, 92], [77, 124]], [[50, 92], [79, 94], [80, 125]]], arms: [[[55, 64], [66, 76], [80, 74]]] },
-    { chair: 'side', side: 1, head: [62, 18], neck: [62, 34], hip: [62, 74], legs: [[[61, 74], [62, 101], [62, 126]], [[63, 74], [65, 101], [66, 126]]], arms: [[[62, 38], [69, 54], [80, 56]]] },
-  ],
-  march: [
-    { ...standF, arms: [[[49, 40], [43, 57], [47, 72]], [[71, 40], [78, 56], [78, 72]]], legs: [[[53, 76], [49, 80], [52, 104]], standF.legs[1]] },
-    { ...standF, arms: [[[49, 40], [42, 56], [42, 72]], [[71, 40], [77, 57], [73, 72]]], legs: [standF.legs[0], [[67, 76], [71, 80], [68, 104]]] },
-  ],
+  arms: [{ ...SEAT }, { ...SEAT, aL: 150, aR: 150, bL: 12, bR: 12 }],
+  wings: [{ ...SEAT }, { ...SEAT, aL: 88, aR: 88, bL: 0, bR: 0 }],
+  stand: [{ ...SEAT, aL: 30, aR: 30, bL: 20, bR: 20 }, { ...SEAT, st: 1, aL: 22, aR: 22, bL: 10, bR: 10 }],
+  march: [{ ...STAND, aL: 14, aR: 14 }, { ...STAND, kL: 1, aL: 6, aR: 34 }, { ...STAND, aL: 14, aR: 14 }, { ...STAND, kR: 1, aL: 34, aR: 6 }],
+  sway: [{ ...SEAT, lean: -13, aL: 6, aR: 16 }, { ...SEAT, lean: 13, aL: 16, aR: 6 }],
+  reach: [{ ...SEAT, lean: -5, aL: 140, bL: 18 }, { ...SEAT, lean: 5, aR: 140, bR: 18 }],
 };
-const marchN = { ...standF, arms: [[[49, 40], [43, 57], [45, 73]], [[71, 40], [77, 57], [75, 73]]] };
 const GUIDE = {
   arms: { seq: POSES.arms, dur: [2.2, 2.2], say: ['吸氣，慢慢舉高', '吐氣，慢慢放下'],
     steps: ['坐在椅子前半段，背挺直，雙腳踩穩地面', '吸氣，雙手從身體前面慢慢舉高，舉過頭頂', '吐氣，雙手慢慢放下，回到大腿旁邊'],
@@ -478,7 +461,7 @@ const GUIDE = {
   stand: { seq: POSES.stand, dur: [2.6, 2.6], say: ['身體往前，站起來', '屁股往後，慢慢坐'],
     steps: ['坐在椅子前半段，雙腳踩穩、和肩膀一樣寬', '身體稍微往前傾，雙腳用力站起來，站直', '屁股往後找椅子，慢慢坐回去'],
     tip: '椅子靠牆放穩；腳沒力或會晃，可以扶桌子，旁邊要有人陪。' },
-  march: { seq: [marchN, POSES.march[0], marchN, POSES.march[1]], dur: [0.7, 0.7, 0.7, 0.7], say: ['抬高一腳', '放下', '換另一腳', '放下'],
+  march: { seq: POSES.march, dur: [0.7, 0.7, 0.7, 0.7], say: ['抬高一腳', '放下', '換另一腳', '放下'],
     steps: ['站穩或坐穩，手可以扶椅背', '一腳的膝蓋抬高，再放下', '換另一腳，左右輪流，手跟著擺動'],
     tip: '站著會晃就坐著做，一樣有效。' },
 };
@@ -503,23 +486,17 @@ function demoTick(ts) {
       if (RM && d.key === id) continue;
       d.key = id;
       const { pose, say } = demoAt(id, RM ? GUIDE[id].dur[0] : ts / 1000);
-      d.svg.innerHTML = person(pose, pose.side, WHO[id]);
+      d.svg.innerHTML = chara(pose, WHO[id]);
       if (d.cap.textContent !== say) d.cap.textContent = RM ? GUIDE[id].say.join('，') : say;
     }
   }
   requestAnimationFrame(demoTick);
 }
-const swayL = { ...seatF, head: [49, 26], neck: [56, 41], arms: [[[50, 45], [46, 62], [50, 77]], [[70, 43], [76, 61], [73, 77]]] };
-const swayR = { ...seatF, head: [71, 26], neck: [64, 41], arms: [[[50, 43], [44, 61], [47, 77]], [[70, 45], [74, 62], [70, 77]]] };
-const reachL = { ...seatF, arms: [[[49, 44], [36, 31], [24, 18]], [[71, 44], [78, 62], [77, 78]]] };
-const reachR = { ...seatF, arms: [[[49, 44], [42, 62], [43, 78]], [[71, 44], [84, 31], [96, 18]]] };
-POSES.sway = [swayL, swayR];
-POSES.reach = [reachL, reachR];
 GUIDE.sway = { seq: POSES.sway, dur: [1.8, 1.8], say: ['往左傾，頭碰柑橘', '往右傾，頭碰柑橘'],
   steps: ['坐穩，雙手扶在大腿或椅子上', '身體慢慢往一邊傾，頭去碰那邊的柑橘', '回到中間，再往另一邊傾'], tip: '動作慢慢來，覺得頭暈就停下來休息。' };
 GUIDE.reach = { seq: POSES.reach, dur: [1.4, 1.4], say: ['伸手摘左邊', '伸手摘右邊'],
   steps: ['坐穩或站穩，兩邊留出伸手的空間', '看到柑橘冒出來，伸手去碰它', '左右上下都會出現，一分鐘內摘越多越好'], tip: '不用急，一直碰不到的柑橘會自己換到近一點的地方。' };
-const figure = id => { const [a, b] = POSES[id], w = WHO[id]; return `<svg class="fig" viewBox="0 -12 120 152" aria-hidden="true"><g class="a">${person(a, a.side, w)}</g><g class="b">${person(b, b.side, w)}</g></svg>`; };
+const figure = id => { const [a, b] = POSES[id].length > 2 ? [POSES[id][1], POSES[id][3]] : POSES[id], w = WHO[id]; return `<svg class="fig" viewBox="0 -2 120 140" aria-hidden="true"><g class="a">${chara(a, w)}</g><g class="b">${chara(b, w)}</g></svg>`; };
 
 // 果樹：花苞位置用向日葵螺旋排在樹冠裡
 const MAXSLOT = 45;
@@ -572,8 +549,8 @@ const speakQty = t => t.replace(/1\/4 ?/g, '四分之一').replace(/1\/3 ?/g, '�
 
 // 首頁大圖
 $('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(slotsFor(18), 12, 0)}</g>
-<g transform="translate(0,46) scale(1.22)"><g class="fig"><g class="a">${person(POSES.arms[0], 0, 'ama')}</g><g class="b">${person(POSES.arms[1], 0, 'ama')}</g></g></g>
-<g transform="translate(214,88) scale(.98)"><g class="fig"><g class="a">${person({ ...standF, arms: [[[49, 40], [39, 27], [35, 12]], [[71, 40], [77, 57], [75, 73]]] }, 0, 'agong')}</g><g class="b">${person({ ...standF, arms: [[[49, 40], [37, 30], [29, 18]], [[71, 40], [77, 57], [75, 73]]] }, 0, 'agong')}</g></g></g>`;
+<g transform="translate(0,62) scale(1.2)"><g class="fig"><g class="a">${chara(POSES.arms[0], 'ama')}</g><g class="b">${chara(POSES.arms[1], 'ama')}</g></g></g>
+<g transform="translate(206,96) scale(1.02)"><g class="fig"><g class="a">${chara({ ...STAND, aL: 150, bL: 25 }, 'agong')}</g><g class="b">${chara({ ...STAND, aL: 132, bL: 48 }, 'agong')}</g></g></g>`;
 $('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}）`).join('、');
 
 // ---------- 設定 ----------
