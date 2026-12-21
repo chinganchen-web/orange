@@ -145,3 +145,35 @@ export function createCounter(exId) {
 
   return { update, get count() { return count; }, get active() { return active; } };
 }
+
+// ---------- 熱量換算成食物 ----------
+// 依衛福部國民健康署「食物代換表」一份的熱量：全穀雜糧類 70 大卡、水果類 60 大卡
+export const FOODS = [
+  { id: 'tomato', name: '小番茄', u: '顆', kcal: 60 / 22 },   // 水果 1 份 = 聖女番茄 220 公克，約 20–23 顆
+  { id: 'grape', name: '葡萄', u: '顆', kcal: 60 / 13 },      // 水果 1 份 = 葡萄 13 顆
+  { id: 'cracker', name: '蘇打餅乾', u: '片', kcal: 70 / 3 }, // 全穀雜糧 1 份 = 小蘇打餅乾 3 片
+  { id: 'orange', name: '柑橘', u: '個', kcal: 60 },          // 水果 1 份 = 柑橘 1 個（190 公克）
+  { id: 'toast', name: '吐司', u: '片', kcal: 70 },           // 全穀雜糧 1 份 = 白吐司 30 公克（薄片 1 片）
+  { id: 'rice', name: '白飯', u: '碗', kcal: 280 },           // 全穀雜糧 1 份 = 白飯 1/4 碗
+];
+
+// 份量寫成長輩好讀的說法：1/3、半、2 顆半、12 顆
+export function qty(n, u) {
+  if (n >= 10) return `${Math.round(n)} ${u}`;
+  const h = Math.round(n * 2) / 2;
+  if (h >= 1) return Number.isInteger(h) ? `${h} ${u}` : `${Math.floor(h)} ${u}半`;
+  if (n < 0.2) return `不到 1/4 ${u}`;
+  const fr = [[1 / 4, '1/4 '], [1 / 3, '1/3 '], [1 / 2, '半'], [2 / 3, '2/3 '], [3 / 4, '3/4 ']];
+  return fr.reduce((b, f) => (Math.abs(f[0] - n) < Math.abs(b[0] - n) ? f : b))[1] + u;
+}
+
+// 主要換算：數量至少約 1 份的食物裡，挑份量最大的；另附吐司當比較
+export function foodFor(k) {
+  let f = FOODS[0];
+  for (const x of FOODS) if (k / x.kcal >= 0.9) f = x;
+  const toast = FOODS.find(x => x.id === 'toast');
+  return {
+    food: f, n: k / f.kcal, text: `${qty(k / f.kcal, f.u)}${f.name}`,
+    bread: f.id === 'toast' || k / toast.kcal < 0.2 ? '' : `${qty(k / toast.kcal, toast.u)}${toast.name}`,
+  };
+}

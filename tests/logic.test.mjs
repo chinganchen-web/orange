@@ -1,5 +1,5 @@
 // 用模擬骨架測試計數邏輯：node tests/logic.test.mjs
-import { createCounter, kcal, stars } from '../logic.js';
+import { createCounter, kcal, stars, foodFor, qty } from '../logic.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -77,6 +77,13 @@ check('人離開畫面會提示', lost.cue, '找不到人，請到畫面中間')
 const act = run('arms', [...hold(30, { armDeg: 15 }), ...cycles(10, 'armDeg', 15, 165)]);
 check('運動時間約 28–31 秒', +act.active.toFixed(1), s => s > 27 && s < 32);
 check('卡路里 2.8 MET、60kg、30 秒', +kcal(2.8, 60, 30).toFixed(3), 1.134);
+check('食物：1 大卡', foodFor(1).text, '1/3 顆小番茄');
+check('食物：4.6 大卡', foodFor(4.6).text, '1 顆葡萄');
+check('食物：22.7 大卡', foodFor(22.7).text + '／' + foodFor(22.7).bread, '1 片蘇打餅乾／1/3 片吐司');
+check('食物：60 大卡', foodFor(60).text, '1 個柑橘');
+check('食物：140 大卡', foodFor(140).text, '2 片吐司');
+check('食物：300 大卡', foodFor(300).text, '1 碗白飯');
+check('份量說法', [qty(0.1, '片'), qty(0.5, '片'), qty(2.6, '顆'), qty(12.4, '顆')].join(','), '不到 1/4 片,半片,2 顆半,12 顆');
 check('星星', [stars(0, 10), stars(3, 10), stars(6, 10), stars(10, 10)].join(), '0,1,2,3');
 
 let fail = 0;

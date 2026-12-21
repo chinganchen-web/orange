@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>樂齡動一動</title>
 <link rel="icon" href="data:,">
-<meta name="claude:search" content="給長輩用的 AR 實境互動運動遊戲。手機鏡頭畫面裡出現跟著身體位置走的柑橘，做舉手、展翅、椅子坐站或原地踏步就能摘下來，畫面自動數次數並放進果籃。最多四人可以同時入鏡一起玩，各自有顏色和次數，合力裝滿全隊果籃。依體重與運動時間估算消耗的大卡，並記錄當天的運動量。類似體感遊戲或擴增實境健身遊戲。">
+<meta name="claude:search" content="給長輩用的 AR 實境互動運動遊戲。手機鏡頭畫面裡出現跟著身體位置走的柑橘，做舉手、展翅、椅子坐站或原地踏步就能摘下來，畫面自動數次數並放進果籃。最多四人可以同時入鏡一起玩，各自有顏色和次數，合力裝滿全隊果籃。依體重與運動時間估算消耗的大卡，換算成差不多幾顆葡萄或幾片吐司，並記錄當天的運動量。類似體感遊戲或擴增實境健身遊戲。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -157,6 +157,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .today div{background:var(--leaf);color:#fff;border-radius:22px;padding:12px 14px;font-size:17px}
 .today b{display:block;font-size:clamp(32px,8vw,46px);font-weight:900;line-height:1.1}
+.teq{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:10px 16px;border-radius:18px;background:var(--card);font-size:19px;font-weight:700}
+.teq[hidden]{display:none}
+.teq b{color:#c75f00;font-size:24px}
 .log{list-style:none;padding:0;margin:14px 0 0}
 .log li{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 4px;border-bottom:2px solid var(--line);font-size:18px}
 .log li b{flex:1 1 10em}
@@ -166,6 +169,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="wrap">
     <h2>今天的運動</h2>
     <div class="today"><div><b id="tReps">0</b>下</div><div><b id="tKcal">0</b>大卡</div><div><b id="tMin">0</b>分鐘</div></div>
+    <p class="teq" id="tEq" hidden></p>
     <ul class="log" id="log"></ul>
   </div>
 </section>
@@ -184,6 +188,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <p>動作辨識在手機裡進行，影片和畫面都不會傳到任何地方。</p>
     <h3>大卡怎麼算</h3>
     <p>大卡＝MET60+ × 2.7 × 體重（公斤）× 運動分鐘 ÷ 200。MET60+ 取自 2024 年高齡者身體活動代謝當量表（<a href="https://pacompendium.com/older-adult-compendium/">Older Adult Compendium</a>），以最接近的項目估算：<span id="metList"></span>。只計算持續在做動作的時間，數字是估算值，不是醫療量測。</p>
+    <h3>換算成食物</h3>
+    <p>依衛福部國健署「食物代換表」：水果一份 60 大卡（柑橘 1 個、葡萄 13 顆、小番茄約 22 顆），全穀雜糧一份 70 大卡（白吐司薄片 1 片、小蘇打餅乾 3 片、白飯 1/4 碗）。換算只是讓運動量好懂，不是建議吃多少。</p>
   </div>
 </section>
 </main>
@@ -241,6 +247,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .orch svg{flex:1 1 auto;height:min(26vh,230px);min-height:120px}
 .stats{flex:none;display:grid;gap:8px}
 .stats div{background:rgba(0,0,0,.22);border-radius:18px;padding:6px 16px;font-size:16px}
+.stats small{display:block;font-size:15px;color:#ffd34f;font-weight:700}
+.stats small:empty{display:none}
 .stats b{display:block;font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
 @media(min-aspect-ratio:1/1){.orch{flex-direction:column;justify-content:center;padding:0 14px 14px 0}.orch svg{height:auto;width:100%;max-height:52vh}.stats{grid-template-columns:1fr 1fr;width:100%}}
 .orch{flex-wrap:wrap}
@@ -261,7 +269,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </style>
 <div class="orch">
   <svg id="tree" viewBox="0 0 200 200" aria-label="果籃"></svg>
-  <div class="stats"><div><b id="sKcal">0.0</b>大卡</div><div><b id="sAct">00:00</b>運動時間</div></div>
+  <div class="stats"><div><b id="sKcal">0.0</b>大卡<small id="sFood"></small></div><div><b id="sAct">00:00</b>運動時間</div></div>
   <div class="plist" id="pList"></div>
 </div>
 </section>
@@ -279,6 +287,11 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 22px}
 .grid4 div{background:rgba(0,0,0,.22);border-radius:22px;padding:12px}
 .grid4 b{display:block;font-size:46px;font-weight:900;line-height:1.1}
+.grid4 .eq{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:14px;background:#fff;color:var(--leaf);text-align:start}
+.grid4 .eq[hidden]{display:none}
+.eq p{margin:0;font-size:19px;font-weight:700}
+.eq b{font-size:34px;color:#c75f00}
+.grid4 .eq small{display:block;margin-top:2px;font-size:17px;color:#4e5f53}
 .rplayers{display:grid;gap:8px;margin:-8px 0 22px;text-align:start}
 .rplayers:empty{display:none}
 .rplayers div{display:grid;grid-template-columns:auto 3em minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;background:rgba(0,0,0,.22);border-radius:16px;padding:8px 14px}
@@ -301,6 +314,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <div><b id="rKcal">0</b>大卡</div>
     <div><b id="rTime">0:00</b>運動時間</div>
     <div><b id="rOrg">0</b>顆柑橘</div>
+    <div class="eq" id="rEq"><span id="rFoodIcon"></span><p>這次消耗的熱量，差不多是<b id="rFood"></b><small id="rBread"></small></p></div>
   </div>
   <div class="rplayers" id="rPlayers"></div>
   <div class="acts"><button class="btn" id="again" type="button">再做一次</button><button class="btn ghost" id="home2" type="button">換個動作</button></div>
@@ -309,7 +323,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, byId, RULES, createCounter, kcal, stars } from './logic.js';
+import { EXERCISES, byId, RULES, createCounter, kcal, stars, foodFor } from './logic.js';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -433,6 +447,18 @@ function basketSVG(n, filled, extra) {
 }
 const orange2 = ([x, y], r, isNew) => `<g class="org ${isNew ? 'new' : ''}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#ff8a1c" stroke="#c75f00" stroke-width="1"/><circle cx="${(x - r * .35).toFixed(1)}" cy="${(y - r * .35).toFixed(1)}" r="${(r * .28).toFixed(1)}" fill="#fff" opacity=".5"/><path d="M${x.toFixed(1)},${(y - r).toFixed(1)} q${(r * .6).toFixed(1)},-${(r * .7).toFixed(1)} ${(r * 1.05).toFixed(1)},-${(r * .35).toFixed(1)} q-${(r * .6).toFixed(1)},${(r * .45).toFixed(1)} -${(r * 1.05).toFixed(1)},${(r * .35).toFixed(1)}z" fill="#3e9a55"/></g>`;
 
+// 食物小圖示
+const FOOD_SVG = {
+  tomato: '<circle cx="24" cy="28" r="15" fill="#e5392f"/><circle cx="18" cy="22" r="4" fill="#fff" opacity=".45"/><path d="M24 13l3 5 6-1-4 4 2 5-7-3-7 3 2-5-4-4 6 1z" fill="#3e9a55"/>',
+  grape: '<path d="M24 6v8" stroke="#7a4a22" stroke-width="3" stroke-linecap="round"/><path d="M25 10q9-6 14 0-8 4-14 0z" fill="#3e9a55"/>' + [[17, 18], [24, 18], [31, 18], [20, 25], [28, 25], [24, 32], [17, 32], [31, 32], [24, 39]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.2" fill="#7b3fa0" stroke="#5a2a7a" stroke-width="1"/>`).join(''),
+  cracker: '<rect x="8" y="10" width="32" height="28" rx="3" fill="#e8c27a" stroke="#c99a4a" stroke-width="2"/>' + [15, 24, 33].flatMap(x => [18, 24, 30].map(y => `<circle cx="${x}" cy="${y}" r="1.6" fill="#b5843a"/>`)).join(''),
+  orange: '<circle cx="24" cy="27" r="15" fill="#ff8a1c" stroke="#c75f00"/><circle cx="18" cy="21" r="4" fill="#fff" opacity=".5"/><path d="M24 12q8-8 14-3-7 6-14 3z" fill="#3e9a55"/>',
+  toast: '<path d="M10 40V20a7 7 0 0 1 2-12q12-5 24 0a7 7 0 0 1 2 12v20z" fill="#c98a3d"/><path d="M14 37V19a4 4 0 0 1 1-8q9-4 18 0a4 4 0 0 1 1 8v18z" fill="#f6e0b0"/>',
+  rice: '<path d="M10 24q14-14 28 0z" fill="#fff" stroke="#ddd"/><path d="M6 24h36q-2 16-18 16T6 24z" fill="#3f7fd0"/><path d="M10 30h28" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/>',
+};
+const foodIcon = (id, size = 48) => `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">${FOOD_SVG[id] || ''}</svg>`;
+const speakQty = t => t.replace(/1\/4 ?/g, '四分之一').replace(/1\/3 ?/g, '三分之一').replace(/2\/3 ?/g, '三分之二').replace(/3\/4 ?/g, '四分之三');
+
 // 首頁大圖
 $('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(slotsFor(18), 12, 0)}</g><g transform="translate(4,52) scale(1.25)"><g class="fig"><g class="a">${person(POSES.arms[0])}</g><g class="b">${person(POSES.arms[1])}</g></g></g>`;
 $('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}）`).join('、');
@@ -491,7 +517,11 @@ function renderLog() {
   const all = store.get('ldd-history-v1', []), t = today();
   const td = all.filter(r => r.d === t);
   $('tReps').textContent = td.reduce((s, r) => s + r.reps, 0);
-  $('tKcal').textContent = td.reduce((s, r) => s + r.kcal, 0).toFixed(1);
+  const tk = td.reduce((s, r) => s + r.kcal, 0);
+  $('tKcal').textContent = tk.toFixed(1);
+  const tf = foodFor(tk);
+  $('tEq').hidden = tk < 0.5;
+  $('tEq').innerHTML = `${foodIcon(tf.food.id, 44)}<span>今天消耗的熱量，差不多是 <b>${tf.text}</b>${tf.bread ? `（大約 ${tf.bread}）` : ''}</span>`;
   $('tMin').textContent = Math.round(td.reduce((s, r) => s + r.sec, 0) / 60);
   $('log').innerHTML = all.slice(-6).reverse().map(r => {
     const d = new Date(r.ts);
@@ -604,7 +634,7 @@ async function start(source) {
   $('play').classList.toggle('group', n > 1);
   $('pName').textContent = n > 1 ? `${ex.name}・${n} 人` : ex.name;
   $('cNum').textContent = '0'; $('cOf').textContent = n > 1 ? `/ ${sess.target} 顆・全隊` : `/ ${sess.target} 下`;
-  $('cue').textContent = ''; $('sKcal').textContent = '0.0'; $('sAct').textContent = '00:00'; $('pClock').textContent = '00:00';
+  $('cue').textContent = ''; $('sFood').textContent = ''; $('sKcal').textContent = '0.0'; $('sAct').textContent = '00:00'; $('pClock').textContent = '00:00';
   $('mMark').style.bottom = `${upPos() * 100}%`; $('mFill').style.height = '0';
   renderTree(); renderPlayers(); show('play'); sizeCanvas();
   if (!LM) { overlay(`<p>動作辨識準備中…</p>`, true); try { await loadModel(); } catch { overlay(`<p>動作辨識載入失敗。請確認網路後重新整理頁面。</p><button class="btn" type="button" data-act="home">回首頁</button>`); return; } }
@@ -854,7 +884,10 @@ function tickUI(t) {
   if ($('cue').textContent !== cue) $('cue').textContent = cue;
   $('pClock').textContent = mmss(t);
   $('sAct').textContent = mmss(Math.max(0, ...P.map(pActive)));
-  $('sKcal').textContent = P.reduce((s, p) => s + kcal(sess.ex.met, sess.kg, pActive(p)), 0).toFixed(1);
+  const kcNow = P.reduce((s, p) => s + kcal(sess.ex.met, sess.kg, pActive(p)), 0);
+  $('sKcal').textContent = kcNow.toFixed(1);
+  const fNow = kcNow >= 0.5 ? `≈ ${foodFor(kcNow).text}` : '';
+  if ($('sFood').textContent !== fNow) $('sFood').textContent = fNow;
 }
 
 function confetti() {
@@ -893,12 +926,15 @@ function finish() {
   $('rTitle').textContent = reps === 0 ? '沒關係，再試一次' : group ? (s3 === 3 ? '全隊達成目標！' : '大家做得真好！') : s3 === 3 ? '達成目標！' : '做得真好！';
   $('rStars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < s3 ? 'on' : ''}"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="${i < s3 ? '#ffd34f' : 'none'}" stroke="${i < s3 ? '#ffd34f' : 'rgba(255,255,255,.5)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('');
   $('rReps').textContent = reps; $('rKcal').textContent = kc.toFixed(1); $('rTime').textContent = mmss(sec); $('rOrg').textContent = reps;
+  const fe = foodFor(kc);
+  $('rEq').hidden = kc < 0.5;
+  $('rFoodIcon').innerHTML = foodIcon(fe.food.id, 64); $('rFood').textContent = fe.text; $('rBread').textContent = fe.bread ? `（大約 ${fe.bread}）` : '';
   const best = Math.max(1, ...P.map(p => p.count));
   $('rPlayers').innerHTML = group ? P.map(p => `<div><i style="background:${PCOL[p.i]}"></i><span>${PNAME[p.i]}</span><u><s style="width:${Math.round(p.count / best * 100)}%;background:${PCOL[p.i]}"></s></u><b>${p.count} 下</b><small>${kcal(ex.met, sess.kg, pActive(p)).toFixed(1)} 大卡</small></div>`).join('') : '';
   $('rNote').textContent = reps === 0 ? '提醒：請讓身體在畫面裡，動作做大一點、慢一點。'
     : `${ex.name}以 MET60+ ${ex.met} 估算，${group ? `每人以 ${sess.kg} 公斤計` : `體重 ${sess.kg} 公斤`}；只算持續在動的時間。`;
   show('result');
-  if (reps > 0) say(group ? `大家一共摘了${reps}顆柑橘` : `做了${reps}下，大約${kc.toFixed(0) === '0' ? '不到一' : kc.toFixed(0)}大卡`);
+  if (reps > 0) say(`${group ? `大家一共摘了${reps}顆柑橘` : `做了${reps}下`}，消耗的熱量差不多是${speakQty(fe.text)}`);
   renderLog();
 }
 
