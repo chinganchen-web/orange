@@ -8,6 +8,8 @@ export const EXERCISES = [
   { id: 'wings', name: '展翅擴胸', tip: '雙手往兩旁打開到肩膀高，再放下來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
   { id: 'stand', name: '椅子坐站', tip: '從椅子上站起來，再慢慢坐回去', need: '全身入鏡，側面拍最準', seated: false, met: 3.0, metRef: '0205160 深蹲（輕度）' },
   { id: 'march', name: '原地踏步', tip: '左右膝蓋輪流抬高，坐著也可以', need: '腰部到膝蓋入鏡', seated: true, met: 3.5, metRef: '0211360 椅子運動' },
+  { id: 'sway', name: '搖果樹', tip: '身體慢慢往左、往右傾，頭去碰兩邊的柑橘', need: '上半身和腰部入鏡', seated: true, game: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'reach', name: '打柑橘', tip: '伸手去碰畫面裡冒出來的柑橘，左右上下都有', need: '上半身入鏡，兩邊留出伸手的空間', seated: true, game: true, timed: 60, met: 2.8, metRef: '0219160 椅子瑜伽' },
 ];
 
 export const byId = id => EXERCISES.find(e => e.id === id) || EXERCISES[0];
@@ -36,7 +38,25 @@ export const RULES = {
   wings: { up: 75, down: 35, lo: 20, hi: 85, minGap: 0.8 },
   stand: { up: 0.62, down: 0.40, lo: 0.30, hi: 0.72, minGap: 1.0 },
   march: { up: 0.17, down: 0.08, lo: 0.0, hi: 0.28, minGap: 0.35 },
+  sway: { up: 0.22, down: 0, lo: 0, hi: 0.3, minGap: 0.5 },
 };
+
+// 個人化難度：試做時做到的最大幅度 × 85% 當門檻，但不低於下限、不高於原本門檻
+export const FLOOR = { arms: 100, wings: 55, stand: 0.48, march: 0.11, sway: 0.12 };
+export function personalUp(exId, peak) {
+  const R = RULES[exId];
+  if (!R || !(peak > R.lo)) return R ? R.up : null;
+  return Math.max(FLOOR[exId], Math.min(R.up, R.lo + 0.85 * (peak - R.lo)));
+}
+
+// 搖果樹：肩膀中心相對髖部中心往左右偏多少（以軀幹長為單位，正負代表方向）
+export function leanMetric(lm, ar) {
+  const s = [11, 12].map(i => P(lm, i, ar)), h = [23, 24].map(i => P(lm, i, ar));
+  if (!s.every(ok) || !h.every(ok)) return null;
+  const sx = (s[0].x + s[1].x) / 2, sy = (s[0].y + s[1].y) / 2, hx = (h[0].x + h[1].x) / 2, hy = (h[0].y + h[1].y) / 2;
+  const T = Math.hypot(sx - hx, sy - hy);
+  return T ? (sx - hx) / T : null;
+}
 
 // 手臂：手腕-肩-髖 夾角（看得到的那側取平均）；看不到髖時，改用手腕高出肩膀幾個肩寬來換算
 export function armMetric(lm, ar) {
@@ -71,10 +91,10 @@ export function standMetric(lm, ar) {
   return g.length ? mean(g) : null;
 }
 
-export function createCounter(exId) {
-  const R = RULES[exId] || RULES.arms;
+export function createCounter(exId, over = {}) {
+  const R = { ...(RULES[exId] || RULES.arms), ...over };
   let count = 0, armed = false, phase = 'wait', sm = null, lastRep = -1e9;
-  let active = 0, prevT = null, lost = 0;
+  let active = 0, prevT = null, lost = 0, metric = 0, side = 0;
   const legs = [0, 1].map(() => ({ base: null, sm: null, up: false, last: -1e9, upFor: 0 }));
 
   function update(lm, t, ar = 1) {
@@ -85,23 +105,25 @@ export function createCounter(exId) {
 
     if (lm && lm.length) {
       if (exId === 'march') ({ rep, progress, cue, visible } = march(lm, t, ar, dt));
+      else if (exId === 'sway') ({ rep, progress, cue, visible } = sway(lm, t, ar));
       else ({ rep, progress, cue, visible } = single(lm, t, ar));
     }
     if (visible) lost = 0;
     else {
       lost += dt;
       if (lost > 1) cue = !lm || !lm.length ? '找不到人，請到畫面中間'
-        : exId === 'stand' ? '請讓全身入鏡（含膝蓋）' : exId === 'march' ? '請讓腰部和膝蓋入鏡' : '請讓手臂和腰部入鏡';
+        : exId === 'stand' ? '請讓全身入鏡（含膝蓋）' : exId === 'march' || exId === 'sway' ? '請讓腰部入鏡' : '請讓手臂和腰部入鏡';
     }
     // 只在持續做動作時累計運動時間（距上一下 8 秒內）
     if (count > 0 && t - lastRep < 8) active += dt;
-    return { count, rep, progress, cue, visible, phase, active };
+    return { count, rep, progress, cue, visible, phase, active, metric, side };
   }
 
   function single(lm, t, ar) {
     const m = exId === 'stand' ? standMetric(lm, ar) : armMetric(lm, ar);
     if (m === null) return { visible: false, progress: 0 };
     sm = sm === null ? m : sm * 0.5 + m * 0.5;
+    metric = sm;
     const progress = clamp((sm - R.lo) / (R.hi - R.lo));
     let rep = false, cue = null;
     if (sm <= R.down) { armed = true; phase = 'down'; }
@@ -129,6 +151,7 @@ export function createCounter(exId) {
       // 基準＝腳放下時的位置：往下很快追上，往上慢慢退
       L.base = L.sm > L.base ? L.base * 0.6 + L.sm * 0.4 : L.base - 0.04 * dt;
       const lift = L.base - L.sm;
+      metric = Math.max(metric * 0.98, lift);
       progress = Math.max(progress, clamp((lift - R.lo) / (R.hi - R.lo)));
       if (L.up) {
         L.upFor += dt;
@@ -141,6 +164,20 @@ export function createCounter(exId) {
     if (!seen) return { visible: false, progress: 0 };
     phase = legs.some(l => l.up) ? 'up' : 'down';
     return { visible: true, progress, rep, cue: count === 0 && progress < 0.3 ? '膝蓋輪流抬高' : null };
+  }
+
+  // 左右傾：傾到一邊超過門檻算 1 下，要傾到另一邊才算下一下
+  function sway(lm, t, ar) {
+    const m = leanMetric(lm, ar);
+    if (m === null) return { visible: false, progress: 0 };
+    sm = sm === null ? m : sm * 0.5 + m * 0.5;
+    metric = Math.abs(sm);
+    const progress = clamp((metric - R.lo) / (R.hi - R.lo));
+    let rep = false;
+    const dir = sm >= R.up ? 1 : sm <= -R.up ? -1 : 0;
+    if (dir && dir !== side && t - lastRep >= R.minGap) { side = dir; count++; lastRep = t; rep = true; }
+    phase = dir ? 'up' : 'down';
+    return { visible: true, progress, rep, cue: count === 0 && progress < 0.4 ? '身體慢慢往一邊傾' : count > 0 && !dir && t - lastRep > 2 ? '換另一邊' : null };
   }
 
   return { update, get count() { return count; }, get active() { return active; } };

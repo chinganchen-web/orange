@@ -1,5 +1,5 @@
 // 用模擬骨架測試計數邏輯：node tests/logic.test.mjs
-import { createCounter, kcal, stars, foodFor, qty } from '../logic.js';
+import { createCounter, kcal, stars, foodFor, qty, personalUp } from '../logic.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -7,7 +7,7 @@ const noise = s => (rnd() + rnd() + rnd() - 1.5) * s; // 約 ±s
 const AR = 0.75, TORSO = 0.25, ARM = 0.22;
 
 // 依參數產生 33 點；armDeg：手臂與「往下」的夾角；gapL/gapR：膝比髖低多少（軀幹長倍數）
-function pose({ armDeg = 15, gapL = 0.9, gapR = 0.9, wide = false, jitter = 0.004, hideHips = false }) {
+function pose({ armDeg = 15, gapL = 0.9, gapR = 0.9, wide = false, jitter = 0.004, hideHips = false, lean = 0 }) {
   const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
   const sY = 0.3, hY = sY + TORSO, put = (i, x, y) => (lm[i] = { x: (x + noise(jitter)) / AR * AR, y: y + noise(jitter), visibility: 0.95 });
   put(11, 0.42, sY); put(12, 0.58, sY);
@@ -20,6 +20,7 @@ function pose({ armDeg = 15, gapL = 0.9, gapR = 0.9, wide = false, jitter = 0.00
   put(13, 0.42 - dx / AR / 2, sY + dy / 2); put(14, 0.58 + dx / AR / 2, sY + dy / 2);
   put(25, 0.45, hY + gapL * TORSO); put(26, 0.55, hY + gapR * TORSO);
   put(27, 0.45, hY + gapL * TORSO + 0.2); put(28, 0.55, hY + gapR * TORSO + 0.2);
+  if (lean) for (const i of [11, 12, 13, 14, 15, 16]) lm[i].x += lean * TORSO / AR;
   if (hideHips) for (const i of [23, 24, 25, 26, 27, 28]) lm[i].visibility = 0.1;
   return lm;
 }
@@ -84,6 +85,14 @@ check('食物：60 大卡', foodFor(60).text, '1 個柑橘');
 check('食物：140 大卡', foodFor(140).text, '2 片吐司');
 check('食物：300 大卡', foodFor(300).text, '1 碗白飯');
 check('份量說法', [qty(0.1, '片'), qty(0.5, '片'), qty(2.6, '顆'), qty(12.4, '顆')].join(','), '不到 1/4 片,半片,2 顆半,12 顆');
+check('搖果樹 從左邊開始、來回 5 次＝11 下', run('sway', [...hold(30, {}), ...cycles(5, 'lean', 0, 1, 4).map(f => ({ lean: (f.lean * 2 - 1) * 0.3 }))]).count, 11);
+check('搖果樹 只傾一點點（0.1）不算', run('sway', [...hold(30, {}), ...cycles(5, 'lean', -0.1, 0.1, 3)]).count, 0);
+check('搖果樹 只傾同一邊只算 1 下', run('sway', [...hold(30, {}), ...cycles(5, 'lean', 0, 0.3, 3)]).count, 1);
+check('個人化：舉手最高 120° → 門檻 106.5', +personalUp('arms', 120).toFixed(1), 106.5);
+check('個人化：舉得很高不會變難（上限 140）', personalUp('arms', 175), 140);
+check('個人化：幅度太小用下限', personalUp('arms', 70), 100);
+check('個人化：坐站下限 0.48', personalUp('stand', 0.5), 0.48);
+check('個人化門檻 106 可數到只舉 125° 的 6 下', (() => { const c = createCounter('arms', { up: personalUp('arms', 125) }); let st; [...hold(30, { armDeg: 15 }), ...cycles(6, 'armDeg', 15, 125)].forEach((f, i) => (st = c.update(pose(f), i / 30, AR))); return st.count; })(), 6);
 check('星星', [stars(0, 10), stars(3, 10), stars(6, 10), stars(10, 10)].join(), '0,1,2,3');
 
 let fail = 0;

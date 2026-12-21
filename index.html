@@ -44,7 +44,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="wrap">
     <div>
       <h1>樂齡動一動</h1>
-      <p>AR 實境互動運動遊戲：鏡頭畫面裡會長出柑橘，舉手、站起來、抬膝蓋就能摘下來。畫面自動數次數、算大卡，最多 4 人可以一起玩。</p>
+      <p>AR 實境互動運動遊戲：鏡頭畫面裡會長出柑橘，舉手、站起來、抬膝蓋就能摘下來。畫面自動數次數、算大卡，最多 4 人可以一起玩，還有打柑橘、搖果樹小遊戲和苗栗果園之旅。</p>
       <div id="status" role="status"><i></i><span id="statusText">動作辨識準備中…</span></div>
     </div>
     <svg id="heroArt" viewBox="0 0 320 230" aria-hidden="true"></svg>
@@ -60,6 +60,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .ex b{font-size:25px;font-weight:900}
 .ex span{font-size:17px;color:var(--soft);line-height:1.4}
 .ex em{font-style:normal;font-size:15px;font-weight:700;color:var(--leaf2);justify-self:start}
+.ex em{display:block}
 .ex[aria-pressed=true]{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 16%,var(--card));box-shadow:0 6px 0 var(--orange)}
 .fig .b{animation:flip 2.4s infinite steps(1)}.fig .a{animation:flip 2.4s infinite steps(1) reverse}
 @keyframes flip{0%{opacity:0}50%{opacity:1}}
@@ -123,6 +124,11 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
         <div class="seg" id="facing"><button type="button" data-v="user">自己拍<br><small>前鏡頭</small></button><button type="button" data-v="environment">家人幫拍<br><small>後鏡頭</small></button></div></div>
       <div class="set"><span>語音報數</span>
         <div class="seg" id="voice"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div></div>
+      <div class="set"><span>音樂</span>
+        <div class="seg" id="music"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div></div>
+      <div class="set"><span>先試做，自動調整難度</span>
+        <div class="seg" id="calib"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div>
+        <p class="hint">開始前先試做幾下，依每個人做得到的幅度調整門檻，關節活動度小的長輩也摘得到柑橘。</p></div>
     </div>
   </div>
 </section>
@@ -171,6 +177,19 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <div class="today"><div><b id="tReps">0</b>下</div><div><b id="tKcal">0</b>大卡</div><div><b id="tMin">0</b>分鐘</div></div>
     <p class="teq" id="tEq" hidden></p>
     <ul class="log" id="log"></ul>
+  </div>
+</section>
+
+<style>
+.journey{background:var(--leaf);color:#fff;border-radius:26px;padding:14px 16px 16px}
+.journey svg{width:100%;height:auto;display:block;max-width:600px;margin:0 auto}
+.journey p{margin:4px 0 0;font-size:19px;text-align:center}
+.journey b{color:var(--sun)}
+</style>
+<section class="sec">
+  <div class="wrap">
+    <h2>苗栗果園之旅</h2>
+    <div class="journey"><svg id="jBoard" viewBox="0 0 380 250" role="img" aria-label="果園之旅地圖"></svg><p id="jText"></p></div>
   </div>
 </section>
 
@@ -264,6 +283,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .org.new{animation:grow .6s}
 @keyframes grow{0%{transform:scale(0)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
 .fly{position:fixed;z-index:20;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd08a,#ff8a1c 55%,#d86400);transition:transform .7s cubic-bezier(.5,-.4,.7,1);pointer-events:none}
+.flash{position:fixed;inset:0;background:#fff;z-index:40;pointer-events:none;animation:flash .6s forwards}
+@keyframes flash{to{opacity:0}}
+#play.group .meter,#play.timed .meter{display:none}
 .confetti{position:fixed;top:-20px;width:14px;height:14px;border-radius:50%;z-index:30;pointer-events:none;animation:fall 2.6s linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 </style>
@@ -292,6 +314,18 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .eq p{margin:0;font-size:19px;font-weight:700}
 .eq b{font-size:34px;color:#c75f00}
 .grid4 .eq small{display:block;margin-top:2px;font-size:17px;color:#4e5f53}
+.rcard{margin:0 0 18px}
+.rcard img{display:block;width:100%;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.cacts{display:flex;gap:10px;margin-top:12px}
+.cacts .btn{flex:1 1 0;min-height:56px;font-size:20px;text-decoration:none}
+.cacts .btn[hidden]{display:none}
+.cacts .ghost{color:#fff}
+.rcard small{margin-top:8px}
+.rjourney{display:flex;align-items:center;gap:14px;background:#fff;color:var(--leaf);border-radius:22px;padding:12px 16px;margin:-8px 0 18px;text-align:start}
+.rjourney[hidden]{display:none}
+.rjourney svg{flex:none;background:#f3f7f1;border-radius:50%;padding:6px}
+.rjourney b{display:block;font-size:24px;font-weight:900;color:#c75f00}
+.rjourney span{font-size:17px;font-weight:700}
 .rplayers{display:grid;gap:8px;margin:-8px 0 22px;text-align:start}
 .rplayers:empty{display:none}
 .rplayers div{display:grid;grid-template-columns:auto 3em minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;background:rgba(0,0,0,.22);border-radius:16px;padding:8px 14px}
@@ -309,6 +343,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <div class="res">
   <h2 id="rTitle">做得真好！</h2>
   <div class="stars" id="rStars"></div>
+  <div class="rcard" id="rCardBox" hidden><img id="rCard" alt="今日果園大合照"><div class="cacts"><button class="btn" id="rShare" type="button">分享</button><a class="btn ghost" id="rSave" download="樂齡動一動大合照.jpg">存成圖片</a></div><small id="rCardNote"></small></div>
   <div class="grid4">
     <div><b id="rReps">0</b>下</div>
     <div><b id="rKcal">0</b>大卡</div>
@@ -316,6 +351,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <div><b id="rOrg">0</b>顆柑橘</div>
     <div class="eq" id="rEq"><span id="rFoodIcon"></span><p>這次消耗的熱量，差不多是<b id="rFood"></b><small id="rBread"></small></p></div>
   </div>
+  <div class="rjourney" id="rJourney" hidden></div>
   <div class="rplayers" id="rPlayers"></div>
   <div class="acts"><button class="btn" id="again" type="button">再做一次</button><button class="btn ghost" id="home2" type="button">換個動作</button></div>
   <small id="rNote"></small>
@@ -323,7 +359,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, byId, RULES, createCounter, kcal, stars, foodFor } from './logic.js';
+import { EXERCISES, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -408,6 +444,16 @@ function demoTick(ts) {
   }
   requestAnimationFrame(demoTick);
 }
+const swayL = { ...seatF, head: [49, 26], neck: [56, 41], arms: [[[50, 45], [46, 62], [50, 77]], [[70, 43], [76, 61], [73, 77]]] };
+const swayR = { ...seatF, head: [71, 26], neck: [64, 41], arms: [[[50, 43], [44, 61], [47, 77]], [[70, 45], [74, 62], [70, 77]]] };
+const reachL = { ...seatF, arms: [[[49, 44], [36, 31], [24, 18]], [[71, 44], [78, 62], [77, 78]]] };
+const reachR = { ...seatF, arms: [[[49, 44], [42, 62], [43, 78]], [[71, 44], [84, 31], [96, 18]]] };
+POSES.sway = [swayL, swayR];
+POSES.reach = [reachL, reachR];
+GUIDE.sway = { seq: POSES.sway, dur: [1.8, 1.8], say: ['往左傾，頭碰柑橘', '往右傾，頭碰柑橘'],
+  steps: ['坐穩，雙手扶在大腿或椅子上', '身體慢慢往一邊傾，頭去碰那邊的柑橘', '回到中間，再往另一邊傾'], tip: '動作慢慢來，覺得頭暈就停下來休息。' };
+GUIDE.reach = { seq: POSES.reach, dur: [1.4, 1.4], say: ['伸手摘左邊', '伸手摘右邊'],
+  steps: ['坐穩或站穩，兩邊留出伸手的空間', '看到柑橘冒出來，伸手去碰它', '左右上下都會出現，一分鐘內摘越多越好'], tip: '不用急，一直碰不到的柑橘會自己換到近一點的地方。' };
 const figure = id => { const [a, b] = POSES[id]; return `<svg class="fig" viewBox="0 0 120 140" aria-hidden="true"><g class="a">${person(a, a.side)}</g><g class="b">${person(b, b.side)}</g></svg>`; };
 
 // 果樹：花苞位置用向日葵螺旋排在樹冠裡
@@ -464,12 +510,12 @@ $('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(
 $('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}）`).join('、');
 
 // ---------- 設定 ----------
-const S = Object.assign({ ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1 }, store.get('ldd-settings', {}));
+const S = Object.assign({ ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1, music: 1, calib: 1 }, store.get('ldd-settings', {}));
 function saveS() { store.set('ldd-settings', S); }
 function renderSettings() {
-  $('exList').innerHTML = EXERCISES.map(e => `<button type="button" class="ex" data-ex="${e.id}" aria-pressed="${S.ex === e.id}">${figure(e.id)}<b>${e.name}</b><span>${e.tip}</span><em>${e.seated ? '可以坐著做' : '需要一張穩固的椅子'}</em></button>`).join('');
+  $('exList').innerHTML = EXERCISES.map(e => `<button type="button" class="ex" data-ex="${e.id}" aria-pressed="${S.ex === e.id}">${figure(e.id)}<b>${e.name}</b><span>${e.tip}</span><em>${e.game ? '小遊戲・' : ''}${e.seated ? '可以坐著做' : '需要一張穩固的椅子'}</em></button>`).join('');
   $('kg').value = S.kg; $('target').value = S.target;
-  for (const id of ['facing', 'voice', 'players']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
+  for (const id of ['facing', 'voice', 'players', 'music', 'calib']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
   $('recFile').setAttribute('capture', S.facing);
   const e = byId(S.ex), g = GUIDE[e.id];
   $('howT').textContent = `${e.name}：${AR_GAME[e.id]}`;
@@ -478,7 +524,7 @@ function renderSettings() {
   const np = +S.players || 1;
   $('kgLabel').textContent = np > 1 ? '平均體重（算大卡用）' : '體重（算大卡用）';
   $('pHint').textContent = np > 1 ? `每人目標 ${S.target} 下，全隊一起摘 ${S.target * np} 顆。手機或平板橫放、放遠一點（3–4 步），大家並排、彼此隔一個手臂寬，全部都要入鏡；接電視或投影大家看得更清楚。` : '';
-  $('goLive').textContent = np > 1 ? `開始：${np} 人一起${e.name}` : `開始：${e.name} ${S.target} 下`;
+  $('goLive').textContent = np > 1 ? `開始：${np} 人一起${e.name}` : e.timed ? `開始：${e.name} ${e.timed} 秒` : `開始：${e.name} ${S.target} 下`;
   $('goRec').textContent = `錄一段「${e.name}」`;
 }
 $('exList').addEventListener('click', ev => { const b = ev.target.closest('[data-ex]'); if (b) { S.ex = b.dataset.ex; saveS(); renderSettings(); } });
@@ -492,7 +538,7 @@ for (const k of ['kg', 'target']) $(k).addEventListener('change', () => {
   const lim = k === 'kg' ? [30, 150] : [5, 60];
   S[k] = Math.max(lim[0], Math.min(lim[1], Math.round(+$(k).value) || S[k])); saveS(); renderSettings();
 });
-for (const id of ['facing', 'voice', 'players']) $(id).addEventListener('click', ev => {
+for (const id of ['facing', 'voice', 'players', 'music', 'calib']) $(id).addEventListener('click', ev => {
   const b = ev.target.closest('[data-v]'); if (!b) return;
   S[id] = id === 'facing' ? b.dataset.v : +b.dataset.v; saveS(); renderSettings();
 });
@@ -594,21 +640,78 @@ function say(text) {
     zhVoice = zhVoice || speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^zh/i.test(v.lang)) || null;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; u.rate = 0.95; if (zhVoice) u.voice = zhVoice;
-    speechSynthesis.speak(u);
+    speechSynthesis.speak(u); Music.duck(Math.min(4, 0.6 + text.length * 0.18));
   } catch {}
 }
+
+// ---------- 背景音樂：瀏覽器即時合成的原創旋律（無版權問題） ----------
+const Music = (() => {
+  const BPM = 92, E = 60 / BPM / 2;                                   // 八分音符長度
+  const CH = [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]]; // C G Am F
+  const MEL = [76, null, 79, null, 81, 79, 76, null, 74, null, 76, null, 79, null, null, null,
+    72, null, 74, null, 76, 74, 72, null, 69, null, 72, null, 74, null, null, null];  // 五聲音階
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  let on = false, timer = null, next = 0, step = 0, t0 = 0, out = null, noise = null;
+  function tone(m, t, d, type, g) {
+    const o = AC.createOscillator(), a = AC.createGain();
+    o.type = type; o.frequency.value = hz(m);
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .01); a.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(a).connect(out); o.start(t); o.stop(t + d + .02);
+  }
+  function drum(kind, t) {
+    if (kind === 'kick') {
+      const o = AC.createOscillator(), a = AC.createGain();
+      o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+      a.gain.setValueAtTime(.8, t); a.gain.exponentialRampToValueAtTime(.001, t + .18);
+      o.connect(a).connect(out); o.start(t); o.stop(t + .2); return;
+    }
+    const src = AC.createBufferSource(), f = AC.createBiquadFilter(), a = AC.createGain(), d = kind === 'hat' ? .04 : .12;
+    src.buffer = noise; f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 7000 : 1800;
+    a.gain.setValueAtTime(kind === 'hat' ? .18 : .45, t); a.gain.exponentialRampToValueAtTime(.001, t + d);
+    src.connect(f).connect(a).connect(out); src.start(t); src.stop(t + d + .02);
+  }
+  function tick() {
+    while (next < AC.currentTime + .2) {
+      const i = step % 32, e = i % 8, ch = CH[Math.floor(i / 8)];
+      if (e === 0 || e === 4) { drum('kick', next); tone(ch[0] - 12, next, E * 3.5, 'triangle', .32); }
+      if (e === 2 || e === 6) { drum('snare', next); ch.forEach(m => tone(m + 12, next, E * 1.2, 'sine', .06)); }
+      drum('hat', next);
+      if (MEL[i] != null) tone(MEL[i], next, E * 1.6, 'triangle', .14);
+      next += E; step++;
+    }
+  }
+  return {
+    start() {
+      if (on || !AC || !S.music) return;
+      try {
+        if (!noise) { noise = AC.createBuffer(1, AC.sampleRate * .3, AC.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+        out = AC.createGain(); out.gain.value = .16; out.connect(AC.destination);
+        t0 = next = AC.currentTime + .05; step = 0; on = true; timer = setInterval(tick, 50);
+      } catch { on = false; }
+    },
+    stop() {
+      if (!on) return; on = false; clearInterval(timer);
+      const o = out; try { o.gain.setTargetAtTime(0, AC.currentTime, .15); } catch {} setTimeout(() => { try { o.disconnect(); } catch {} }, 900);
+    },
+    duck(sec = 1.6) { if (on) try { out.gain.setTargetAtTime(.05, AC.currentTime, .05); out.gain.setTargetAtTime(.16, AC.currentTime + sec, .3); } catch {} },
+    untilBeat() { if (!on) return 0; const q = E * 2, now = AC.currentTime; return t0 + Math.ceil((now - t0) / q) * q - now; },
+    get on() { return on; },
+  };
+})();
 
 // ---------- 運動中（1–4 人，同一個鏡頭） ----------
 const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
 let sess = null;
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
-const KEY = { arms: [15, 16], wings: [15, 16], stand: [23, 24, 25, 26], march: [25, 26] };
+const KEY = { arms: [15, 16], wings: [15, 16], stand: [23, 24, 25, 26], march: [25, 26], sway: [0], reach: [15, 16] };
 const PCOL = ['#ff8a1c', '#3fa9f5', '#ff5fa2', '#8fd14f'];
 const PNAME = ['1號', '2號', '3號', '4號'];
-const upPos = () => { const R = RULES[sess.ex.id]; return (R.up - R.lo) / (R.hi - R.lo); };
+const isReach = () => sess.ex.id === 'reach';
+const upPosOf = p => { const R = RULES[sess.ex.id]; if (!R) return 1; return ((p && p.up != null ? p.up : R.up) - R.lo) / (R.hi - R.lo); };
 const mirrored = () => sess.mode === 'live' && S.facing === 'user';
 const teamCount = () => sess.players.reduce((s, p) => s + p.count, 0);
 const pActive = p => (p.st ? p.st.active : 0);
+const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打開，摘兩邊的柑橘', stand: '站起來，頭碰到上面的柑橘', march: '膝蓋抬高，踢到柑橘', sway: '身體左右傾，頭碰兩邊的柑橘', reach: '伸手去碰冒出來的柑橘' };
 
 function show(id) { for (const v of ['home', 'play', 'result']) $(v).hidden = v !== id; window.scrollTo(0, 0); }
 function overlay(html, wait) { const o = $('ovl'); o.innerHTML = html; o.hidden = !html; if (wait) o.dataset.wait = 1; else delete o.dataset.wait; }
@@ -624,18 +727,65 @@ function renderPlayers() {
     return `<div style="background:linear-gradient(90deg,${PCOL[p.i]}66 ${pc}%,rgba(0,0,0,.22) ${pc}%)"><i style="background:${PCOL[p.i]}"></i>${PNAME[p.i]}<b>${p.count}</b></div>`;
   }).join('');
 }
-const newPlayer = (i, exId) => ({ i, counter: createCounter(exId), count: 0, st: null, cx: null, seen: -1e9, ar: { tg: [], gone: [], kneeY: null } });
+const newPlayer = (i, exId) => ({ i, counter: createCounter(exId), count: 0, st: null, up: null, calMax: 0, cx: null, seen: -1e9, ar: { tg: [], gone: [], kneeY: null, nose: null }, rc: null });
+
+// ---------- 苗栗果園之旅 ----------
+const STOPS = [
+  { n: '苗栗市', f: '貓裏山公園', i: 'park' }, { n: '公館', f: '紅棗', i: 'jujube' }, { n: '大湖', f: '草莓', i: 'berry' },
+  { n: '卓蘭', f: '水果之鄉', i: 'fruit' }, { n: '三義', f: '木雕', i: 'wood' }, { n: '銅鑼', f: '杭菊', i: 'flower' },
+  { n: '通霄', f: '海水浴場', i: 'sea' }, { n: '苑裡', f: '藺草編織', i: 'weave' }, { n: '後龍', f: '好望角風車', i: 'wind' },
+  { n: '竹南', f: '龍鳳漁港', i: 'boat' }, { n: '南庄', f: '老街', i: 'house' }, { n: '頭屋', f: '明德水庫', i: 'lake' },
+];
+const PER_STOP = 25;
+const STOP_SVG = {
+  park: '<circle cx="12" cy="9" r="6.5" fill="#3e9a55"/><rect x="11" y="14" width="2.4" height="7" fill="#8a5631"/>',
+  jujube: '<ellipse cx="12" cy="13.5" rx="5" ry="7" fill="#b3261e"/><path d="M12 6.5q4-4 7-1-4 2-7 1z" fill="#3e9a55"/>',
+  berry: '<path d="M6 9q6-3 12 0-1 9-6 12-5-3-6-12z" fill="#e5392f"/><path d="M7 8l2-3 3 2 3-2 2 3z" fill="#3e9a55"/><circle cx="10" cy="12" r=".9" fill="#ffd34f"/><circle cx="14" cy="13" r=".9" fill="#ffd34f"/><circle cx="12" cy="16" r=".9" fill="#ffd34f"/>',
+  fruit: '<circle cx="9" cy="14" r="5" fill="#ff8a1c"/><circle cx="16" cy="12" r="4.5" fill="#ffd34f"/><path d="M15 7l2-3" stroke="#3e9a55" stroke-width="2"/>',
+  wood: '<rect x="8" y="5" width="8" height="15" rx="3.5" fill="#a8723d"/><circle cx="12" cy="9.5" r="2.4" fill="#6b3d1f"/><path d="M9.5 15h5" stroke="#6b3d1f" stroke-width="1.5"/>',
+  flower: '<g fill="#fff" stroke="#e0c25a" stroke-width=".6">' + [0, 45, 90, 135].map(a => `<ellipse cx="12" cy="12" rx="8" ry="2.6" transform="rotate(${a} 12 12)"/>`).join('') + '</g><circle cx="12" cy="12" r="3" fill="#ffd34f"/>',
+  sea: '<circle cx="17" cy="7" r="3" fill="#ffd34f"/><path d="M3 13q3-3 6 0t6 0 6 0M3 18q3-3 6 0t6 0 6 0" stroke="#3f7fd0" stroke-width="2.2" fill="none"/>',
+  weave: '<rect x="5" y="5" width="14" height="14" rx="1" fill="#d9b26f"/><path d="M5 9.5h14M5 14h14M9.5 5v14M14 5v14" stroke="#8a5631" stroke-width="1.4"/>',
+  wind: '<path d="M12 11v10" stroke="#6b7a8f" stroke-width="2.2"/><path d="M12 11V3M12 11l7 4M12 11l-7 4" stroke="#6b7a8f" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="11" r="1.6" fill="#6b7a8f"/>',
+  boat: '<path d="M4 15h16l-3 5H7z" fill="#3f7fd0"/><path d="M12 4v10l6-1z" fill="#ff8a1c"/><path d="M12 4v10" stroke="#6b3d1f" stroke-width="1.4"/>',
+  house: '<path d="M5 12l7-6 7 6v8H5z" fill="#b06d3b"/><path d="M3.5 12.5L12 5l8.5 7.5" stroke="#6b3d1f" stroke-width="2" fill="none"/><rect x="10" y="14" width="4" height="6" fill="#6b3d1f"/>',
+  lake: '<path d="M3 16l6-9 4 6 3-3 5 6z" fill="#3e9a55"/><path d="M2.5 19h19" stroke="#3f7fd0" stroke-width="3"/>',
+};
+const stopIcon = (i, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${STOP_SVG[i]}</svg>`;
+const jGet = () => Math.max(0, +store.get('ldd-journey-v1', { o: 0 }).o || 0);
+const jWhere = o => ({ k: Math.floor(o / PER_STOP) % STOPS.length, lap: Math.floor(o / (PER_STOP * STOPS.length)) + 1, toNext: PER_STOP - (o % PER_STOP) });
+function jAdd(n) {
+  const before = jGet(), after = before + n;
+  store.set('ldd-journey-v1', { o: after });
+  const arrived = [];
+  for (let s = Math.floor(before / PER_STOP) + 1; s <= Math.floor(after / PER_STOP); s++) arrived.push(STOPS[s % STOPS.length]);
+  return { before, after, arrived };
+}
+function renderJourney() {
+  const o = jGet(), w = jWhere(o), nx = STOPS[(w.k + 1) % STOPS.length];
+  const xs = [50, 143, 236, 330], ys = [45, 125, 205];
+  const pos = STOPS.map((_, i) => { const r = Math.floor(i / 4), c = i % 4; return [r % 2 ? xs[3 - c] : xs[c], ys[r]]; });
+  $('jBoard').innerHTML = `<path d="M50,45 H330 Q365,45 365,85 Q365,125 330,125 H50 Q15,125 15,165 Q15,205 50,205 H330" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="6" stroke-dasharray="2 12" stroke-linecap="round"/>
+  ${STOPS.map((st, i) => { const [x, y] = pos[i], done = i <= w.k || w.lap > 1, cur = i === w.k;
+    return `<g><circle cx="${x}" cy="${y}" r="26" fill="${done ? '#fff' : 'rgba(255,255,255,.16)'}" stroke="${cur ? '#ffd34f' : 'none'}" stroke-width="5"/>
+    <g transform="translate(${x - 15},${y - 15}) scale(1.25)" opacity="${done ? 1 : .45}">${STOP_SVG[st.i]}</g>
+    <text x="${x}" y="${y + 44}" text-anchor="middle" font-size="15" font-weight="700" fill="${cur ? '#ffd34f' : '#fff'}">${st.n}</text></g>`; }).join('')}
+  <g transform="translate(${pos[w.k][0] - 17},${pos[w.k][1] - 52})"><rect x="0" y="4" width="22" height="13" rx="3" fill="#ff8a1c"/><rect x="21" y="8" width="11" height="9" rx="2" fill="#ffd34f"/><circle cx="7" cy="19" r="3.4" fill="#2a2f3a"/><circle cx="26" cy="19" r="3.4" fill="#2a2f3a"/><circle cx="9" cy="5" r="4" fill="#ff8a1c" stroke="#c75f00"/><circle cx="15" cy="4" r="4" fill="#ff8a1c" stroke="#c75f00"/></g>`;
+  $('jText').innerHTML = `${w.lap > 1 ? `第 ${w.lap} 圈・` : ''}柑仔車現在在 <b>${STOPS[w.k].n}</b>（${STOPS[w.k].f}）。再摘 <b>${w.toNext}</b> 顆柑橘，就到下一站 <b>${nx.n}</b>。`;
+}
 
 async function start(source) {
   unlockAudio();
   const ex = byId(S.ex), n = Math.max(1, Math.min(4, +S.players || 1));
   sess = { ex, n, perTarget: S.target, target: S.target * n, kg: S.kg, players: Array.from({ length: n }, (_, i) => newPlayer(i, ex.id)), parts: [], seenN: 0,
-    mode: source === 'live' ? 'live' : 'file', t0: 0, counting: false, lastVT: -1, stopped: false, celebrated: false, file: source instanceof File ? source : null };
+    mode: source === 'live' ? 'live' : 'file', t0: 0, counting: false, phase: 'prep', lastVT: -1, stopped: false, celebrated: false, file: source instanceof File ? source : null };
+  if (window.__ldd) window.__ldd.sess = sess;
   $('play').classList.toggle('group', n > 1);
+  $('play').classList.toggle('timed', !!ex.timed);
   $('pName').textContent = n > 1 ? `${ex.name}・${n} 人` : ex.name;
-  $('cNum').textContent = '0'; $('cOf').textContent = n > 1 ? `/ ${sess.target} 顆・全隊` : `/ ${sess.target} 下`;
-  $('cue').textContent = ''; $('sFood').textContent = ''; $('sKcal').textContent = '0.0'; $('sAct').textContent = '00:00'; $('pClock').textContent = '00:00';
-  $('mMark').style.bottom = `${upPos() * 100}%`; $('mFill').style.height = '0';
+  $('cNum').textContent = '0'; $('cOf').textContent = n > 1 ? `/ ${sess.target} 顆・全隊` : `/ ${sess.target} ${ex.timed ? '顆' : '下'}`;
+  $('cue').textContent = ''; $('sFood').textContent = ''; $('sKcal').textContent = '0.0'; $('sAct').textContent = '00:00'; $('pClock').textContent = ex.timed ? mmss(ex.timed) : '00:00';
+  $('mMark').style.bottom = `${upPosOf(null) * 100}%`; $('mFill').style.height = '0';
   renderTree(); renderPlayers(); show('play'); sizeCanvas();
   if (!LM) { overlay(`<p>動作辨識準備中…</p>`, true); try { await loadModel(); } catch { overlay(`<p>動作辨識載入失敗。請確認網路後重新整理頁面。</p><button class="btn" type="button" data-act="home">回首頁</button>`); return; } }
   if (sess.stopped) return;
@@ -651,18 +801,20 @@ async function start(source) {
       sess.stream = stream; vid.srcObject = stream; vid.muted = true;
       await vid.play();
       try { sess.lock = await navigator.wakeLock?.request('screen'); } catch {}
+      Music.start();
       loop(); await countdown();
       if (sess.stopped) return;
-      // 倒數完依畫面由左到右重新編號
       sess.players.sort((a, b) => (a.cx ?? 9) - (b.cx ?? 9)).forEach((p, i) => (p.i = i));
       renderPlayers();
-      sess.t0 = performance.now(); sess.counting = true;
+      if (S.calib && ex.id in FLOOR) { await calibrate(); if (sess.stopped) return; }
+      sess.t0 = performance.now(); sess.phase = 'play'; sess.counting = true;
     } else {
       sess.url = URL.createObjectURL(sess.file);
       vid.srcObject = null; vid.src = sess.url; vid.muted = true; vid.currentTime = 0;
       vid.onended = () => finish();
       await vid.play();
-      sess.counting = true; loop();
+      Music.start();
+      sess.phase = 'play'; sess.counting = true; loop();
       say(`開始計算${ex.name}`);
     }
   } catch (e) {
@@ -684,8 +836,34 @@ function countdown() {
     draw(); say(sess.n > 1 ? `準備，大家並排站好。${g.say.join('，')}` : `準備。${g.say.join('，')}`);
     const iv = setInterval(() => {
       if (sess.stopped) { clearInterval(iv); overlay(''); return res(); }
-      k--; if (k <= 0) { clearInterval(iv); overlay(''); say('開始'); ding(true); return res(); }
+      k--; if (k <= 0) { clearInterval(iv); overlay(''); if (!(S.calib && sess.ex.id in FLOOR)) { say('開始'); ding(true); } return res(); }
       draw(); if (k <= 3) say(String(k));
+    }, 1000);
+  });
+}
+
+// 試做 10 秒：記下每個人做到的最大幅度，換算成自己的門檻
+function calibrate() {
+  return new Promise(res => {
+    sess.phase = 'calib'; let k = 10;
+    sess.players.forEach(p => { p.calMax = 0; p.calCounter = createCounter(sess.ex.id); });
+    say('先試做幾下，盡量做到最大');
+    const cueTxt = () => `試做：盡量做到最大（${k}）`;
+    $('cue').textContent = cueTxt();
+    const iv = setInterval(() => {
+      if (sess.stopped) { clearInterval(iv); return res(); }
+      k--; $('cue').textContent = cueTxt();
+      if (k > 0) return;
+      clearInterval(iv);
+      sess.players.forEach(p => {
+        p.up = p.calMax > 0 ? personalUp(sess.ex.id, p.calMax) : RULES[sess.ex.id].up;
+        p.counter = createCounter(sess.ex.id, { up: p.up }); p.st = null; p.calCounter = null;
+      });
+      $('mMark').style.bottom = `${upPosOf(sess.players[0]) * 100}%`;
+      $('cue').textContent = '';
+      say('好，已經依照你的動作調好難度，開始！'); ding(true);
+      if (window.__ldd) window.__ldd.ups = sess.players.map(p => p.up);
+      res();
     }, 1000);
   });
 }
@@ -696,7 +874,6 @@ function sizeCanvas() {
 }
 addEventListener('resize', () => sess && !sess.stopped && sizeCanvas());
 
-// 把這一格偵測到的人，對應到上一格的同一位玩家（看身體中心的左右位置）
 function centerX(lm) {
   const xs = [11, 12, 23, 24].map(i => lm[i]).filter(p => p && (p.visibility ?? 1) > .5).map(p => p.x);
   if (!xs.length) return null;
@@ -714,12 +891,17 @@ function assign(poses, now) {
     if (i < 0) break;
     out[i] = poses[j]; tp.add(i); td.add(j);
   }
-  out.forEach((lm, i) => { const c = lm && centerX(lm); if (c !== null && c !== undefined && lm) { P[i].cx = P[i].cx === null ? c : P[i].cx * .7 + c * .3; P[i].seen = now; } });
+  out.forEach((lm, i) => { const c = lm && centerX(lm); if (lm && c !== null) { P[i].cx = P[i].cx === null ? c : P[i].cx * .7 + c * .3; P[i].seen = now; } });
   return out;
 }
 
-// ---------- AR：把柑橘放進鏡頭畫面，跟著身體位置走 ----------
-const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打開，摘兩邊的柑橘', stand: '站起來，頭碰到上面的柑橘', march: '膝蓋抬高，踢到柑橘' };
+// 螢幕座標換算（已處理鏡像）
+function frameGeom() {
+  const W = cv.width, H = cv.height, vw = vid.videoWidth || 1, vh = vid.videoHeight || 1;
+  const k = Math.min(W / vw, H / vh), dw = vw * k, dh = vh * k;
+  return { W, H, dw, dh, dx: (W - dw) / 2, dy: (H - dh) / 2, mir: mirrored() };
+}
+const mapper = (lm, G) => i => { const q = lm[i]; let x = G.dx + q.x * G.dw; if (G.mir) x = G.W - x; return { x, y: G.dy + q.y * G.dh, v: (q.visibility ?? 1) > 0.5 }; };
 function bodyFrame(P) {
   const ls = P(11), rs = P(12), lh = P(23), rh = P(24);
   if (!ls.v || !rs.v) return null;
@@ -729,9 +911,10 @@ function bodyFrame(P) {
   return { ls, rs, sw, mx, my, T, cy: hips ? (my + (lh.y + rh.y) / 2) / 2 : my + T / 2 };
 }
 function arTargets(P, B) {
-  const id = sess.ex.id, { ls, rs, sw, mx, T } = B, out = s => Math.sign(s.x - mx) || 1;
+  const id = sess.ex.id, { ls, rs, sw, mx, my, T } = B, out = s => Math.sign(s.x - mx) || 1;
   if (id === 'arms') return [ls, rs].map(s => ({ x: s.x + out(s) * 0.12 * sw, y: s.y - 1.0 * T, r: sw }));
   if (id === 'wings') return [ls, rs].map(s => ({ x: s.x + out(s) * 1.0 * T, y: s.y - 0.05 * T, r: sw }));
+  if (id === 'sway') return [-1, 1].map(d => ({ x: mx + d * 0.6 * T, y: my - 0.5 * T, r: sw }));
   if (id === 'stand') {
     const ks = [P(25), P(26)].filter(k => k.v), nz = P(0);
     if (!ks.length) return [];
@@ -739,6 +922,38 @@ function arTargets(P, B) {
   }
   return [[23, 25], [24, 26]].map(([h, k]) => { const H = P(h), K = P(k); return H.v && K.v ? { x: K.x, y: H.y + 0.1 * T, r: sw } : null; }).filter(Boolean);
 }
+
+// ---------- 打柑橘：柑橘在伸手範圍內冒出來，手碰到就摘下 ----------
+const REACH_ANG = [200, 165, 135, 105, 75, 45, 15, -20];
+function reachSpawn(p, now, closer = 1) {
+  const rc = p.rc || (p.rc = { count: 0, lastHit: -1e9, active: 0, prevT: null, last: -1, tgt: null, at: 0 });
+  let a; do { a = Math.floor(Math.random() * REACH_ANG.length); } while (REACH_ANG.length > 1 && Math.abs(a - rc.last) < 2);
+  rc.last = a;
+  const ang = REACH_ANG[a] * Math.PI / 180, d = (0.78 + Math.random() * 0.17) * closer;
+  rc.tgt = { ux: Math.cos(ang) * d, uy: -Math.sin(ang) * d, born: now, closer };
+}
+function reachUpdate(p, P, B, t, now) {
+  const rc = p.rc || (reachSpawn(p, now), p.rc);
+  const dt = rc.prevT === null ? 0 : Math.max(0, Math.min(0.5, t - rc.prevT)); rc.prevT = t;
+  if (rc.count > 0 && t - rc.lastHit < 8) rc.active += dt;
+  let rep = false, progress = 0, cue = null;
+  if (!B) return { count: rc.count, rep, progress, cue: null, visible: false, active: rc.active };
+  const R = 0.45 * B.sw + 0.9 * B.T, hitR = Math.max(0.42 * B.sw, 14);
+  if (!rc.tgt && now >= rc.at) reachSpawn(p, now, rc.closer || 1);
+  if (rc.tgt) {
+    const tx = B.mx + rc.tgt.ux * R, ty = B.my + rc.tgt.uy * R;
+    p.ar.tg = [{ x: tx, y: ty, r: B.sw }];
+    const hands = [15, 16, 19, 20].map(P).filter(h => h.v);
+    const dmin = Math.min(...hands.map(h => Math.hypot(h.x - tx, h.y - ty)), Infinity);
+    progress = Math.max(0, Math.min(1, 1 - (dmin - hitR) / R));
+    if (dmin <= hitR) {
+      rc.count++; rc.lastHit = t; rep = true; p.ar.gone[0] = now; rc.tgt = null; rc.closer = 1;
+      rc.at = now + 450 + Music.untilBeat() * 1000;
+    } else if (now - rc.tgt.born > 7000) { rc.closer = Math.max(0.6, (rc.tgt.closer || 1) * 0.85); rc.tgt = null; rc.at = now + 300; cue = '柑橘換到近一點的地方囉'; }
+  }
+  return { count: rc.count, rep, progress, cue, visible: true, active: rc.active };
+}
+
 function drawOrange(x, y, r, glow, gold, scale, col) {
   ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
   ctx.lineWidth = r * 0.2;
@@ -751,19 +966,19 @@ function drawOrange(x, y, r, glow, gold, scale, col) {
   ctx.fillStyle = '#6b3d1f'; ctx.fillRect(-r * .06, -r * 1.15, r * .12, r * .25);
   ctx.restore();
 }
-function arPick(p) {
+function burst(t, cols) {
+  for (let k = 0; k < 16; k++) {
+    const a = Math.random() * Math.PI * 2, v = (0.5 + Math.random()) * t.r * 4;
+    sess.parts.push({ x: t.x, y: t.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - t.r * 2, life: 1, c: cols[k % cols.length], s: t.r * (0.12 + Math.random() * 0.12) });
+  }
+}
+function arPick(p, st) {
   const A = p.ar; if (!A.tg.length) return;
   let picks = A.tg.map((_, i) => i);
   if (sess.ex.id === 'march' && A.tg.length === 2 && A.kneeY) picks = [A.kneeY[0] < A.kneeY[1] ? 0 : 1];
+  if (sess.ex.id === 'sway' && A.tg.length === 2 && A.nose) picks = [Math.hypot(A.tg[0].x - A.nose.x, A.tg[0].y - A.nose.y) < Math.hypot(A.tg[1].x - A.nose.x, A.tg[1].y - A.nose.y) ? 0 : 1];
   const now = performance.now(), cols = sess.n > 1 ? [PCOL[p.i], '#ffd34f', '#ffffff', '#ff8a1c'] : ['#ff8a1c', '#ffd34f', '#7be38f', '#ffffff'];
-  for (const i of picks) {
-    const t = A.tg[i]; if (!t) continue; A.gone[i] = now;
-    for (let k = 0; k < 16; k++) {
-      const a = Math.random() * Math.PI * 2, v = (0.5 + Math.random()) * t.r * 4;
-      sess.parts.push({ x: t.x, y: t.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - t.r * 2, life: 1, c: cols[k % 4], s: t.r * (0.12 + Math.random() * 0.12) });
-    }
-    flyToBasket(t.x, t.y);
-  }
+  for (const i of picks) { const t = A.tg[i]; if (!t) continue; if (!isReach()) A.gone[i] = now; burst(t, cols); flyToBasket(t.x, t.y); }
 }
 function flyToBasket(x, y) {
   const r = cv.getBoundingClientRect(), d = cv.width / r.width || 1, b = $('tree').getBoundingClientRect();
@@ -774,20 +989,19 @@ function flyToBasket(x, y) {
   setTimeout(() => el.remove(), 800);
 }
 
-function draw(got) {
-  const W = cv.width, H = cv.height, vw = vid.videoWidth, vh = vid.videoHeight, now = performance.now();
+function draw(got, G) {
+  const { W, H, dw, dh, dx, dy, mir } = G, now = performance.now(), group = sess.n > 1;
   ctx.fillStyle = '#0b2415'; ctx.fillRect(0, 0, W, H);
-  if (!vw) return;
-  const k = Math.min(W / vw, H / vh), dw = vw * k, dh = vh * k, dx = (W - dw) / 2, dy = (H - dh) / 2, mir = mirrored(), group = sess.n > 1;
+  if (!vid.videoWidth) return;
   ctx.save();
   if (mir) { ctx.translate(W, 0); ctx.scale(-1, 1); }
   ctx.drawImage(vid, dx, dy, dw, dh);
   ctx.restore();
-  const upP = upPos();
   sess.players.forEach((pl, n) => {
-    const lm = got[n], A = pl.ar, col = group ? PCOL[pl.i] : '#ffffff', prog = pl.st ? pl.st.progress : 0, gold = prog >= upP;
+    const lm = got[n], A = pl.ar, col = group ? PCOL[pl.i] : '#ffffff', prog = pl.st ? pl.st.progress : 0, upP = isReach() ? 0.92 : upPosOf(pl);
+    const glowBase = isReach() ? prog : Math.min(1, prog / upP), gold = prog >= upP;
     if (lm) {
-      const P = i => { const q = lm[i]; let x = dx + q.x * dw; if (mir) x = W - x; return { x, y: dy + q.y * dh, v: (q.visibility ?? 1) > 0.5 }; };
+      const P = pl.P;
       ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, W / (group ? 220 : 160)); ctx.strokeStyle = group ? col : 'rgba(255,255,255,.55)';
       ctx.globalAlpha = group ? .75 : 1;
       for (const [a, b] of BONES) { const pa = P(a), pb = P(b); if (pa.v && pb.v) { ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); } }
@@ -795,13 +1009,15 @@ function draw(got) {
       for (const i of KEY[sess.ex.id]) { const q = P(i); if (!q.v) continue;
         ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(10, W / (group ? 70 : 50)), 0, Math.PI * 2);
         ctx.fillStyle = gold ? 'rgba(255,211,79,.95)' : group ? col : 'rgba(255,255,255,.9)'; ctx.fill(); }
-      const B = bodyFrame(P);
+      const B = pl.B;
       if (B) {
-        const tg = arTargets(P, B);
-        if (tg.length !== A.tg.length) A.tg = tg.map(t => ({ ...t }));
-        else A.tg.forEach((t, i) => { t.x += (tg[i].x - t.x) * .3; t.y += (tg[i].y - t.y) * .3; t.r += (tg[i].r - t.r) * .3; });
-        A.kneeY = [P(25).y, P(26).y];
-        if (group) { // 胸口的號碼牌
+        if (!isReach()) {
+          const tg = arTargets(P, B);
+          if (tg.length !== A.tg.length) A.tg = tg.map(t => ({ ...t }));
+          else A.tg.forEach((t, i) => { t.x += (tg[i].x - t.x) * .3; t.y += (tg[i].y - t.y) * .3; t.r += (tg[i].r - t.r) * .3; });
+        }
+        A.kneeY = [P(25).y, P(26).y]; A.nose = P(0).v ? P(0) : null;
+        if (group) {
           const r = Math.max(18 * (W / 600), B.sw * .32);
           ctx.beginPath(); ctx.arc(B.mx, B.cy, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = r * .14; ctx.strokeStyle = '#fff'; ctx.stroke();
           ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(r * .95)}px "Noto Sans TC",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -814,11 +1030,13 @@ function draw(got) {
       const r = Math.max(16 * (W / 400) / (group ? 1.6 : 1), t.r * 0.3), since = now - (A.gone[i] || 0);
       const sc = since < 500 ? 0 : since < 900 ? (since - 500) / 400 : 1;
       if (sc <= 0) return;
+      if (isReach() && !pl.rc?.tgt) return;
       const bob = RM ? 0 : Math.sin(now / 400 + i + n) * r * .08;
-      let glow = prog;
-      if (sess.ex.id === 'march' && A.kneeY) glow = A.kneeY[i] <= A.kneeY[1 - i] ? prog : 0;
+      let glow = glowBase;
+      if (sess.ex.id === 'march' && A.kneeY) glow = A.kneeY[i] <= A.kneeY[1 - i] ? glowBase : 0;
+      if (sess.ex.id === 'sway' && A.nose) glow = Math.hypot(t.x - A.nose.x, t.y - A.nose.y) <= Math.hypot(A.tg[1 - i].x - A.nose.x, A.tg[1 - i].y - A.nose.y) ? glowBase : 0;
       ctx.globalAlpha = lm ? 1 : 0.35;
-      drawOrange(t.x, t.y + bob, r, sess.counting ? glow : 0, gold, sc, col);
+      drawOrange(t.x, t.y + bob, r * (isReach() ? 1.25 : 1), sess.counting ? glow : 0, gold, sc, col);
       ctx.globalAlpha = 1;
     });
   });
@@ -839,14 +1057,19 @@ function loop() {
       sess.lastVT = vid.currentTime;
       let poses = [];
       if (LM) { try { const r = LM.detectForVideo(vid, performance.now()); poses = r.landmarks || []; } catch (e) { console.warn(e); } }
+      const now = performance.now(), G = frameGeom();
       sess.seenN = poses.length;
-      const got = assign(poses, performance.now());
+      const got = assign(poses, now);
+      sess.players.forEach((p, k) => { p.P = got[k] ? mapper(got[k], G) : null; p.B = p.P ? bodyFrame(p.P) : null; });
+      const ar = vid.videoWidth / vid.videoHeight || 1;
+      if (sess.phase === 'calib') sess.players.forEach((p, k) => { if (p.calCounter) { const st = p.calCounter.update(got[k], (now - (sess.calT0 || (sess.calT0 = now))) / 1000, ar); p.st = st; if (st.visible) p.calMax = Math.max(p.calMax, st.metric); } });
       if (sess.counting) {
-        const t = sess.mode === 'live' ? (performance.now() - sess.t0) / 1000 : vid.currentTime, ar = vid.videoWidth / vid.videoHeight || 1;
-        sess.players.forEach((p, k) => onState(p, p.counter.update(got[k], t, ar)));
+        const t = sess.mode === 'live' ? (now - sess.t0) / 1000 : vid.currentTime;
+        sess.players.forEach((p, k) => onState(p, isReach() ? reachUpdate(p, p.P, p.B, t, now) : p.counter.update(got[k], t, ar)));
         tickUI(t);
+        if (sess.ex.timed && t >= sess.ex.timed) timeUp();
       }
-      draw(got);
+      draw(got, G);
       if (window.__ldd) window.__ldd.frames = (window.__ldd.frames || 0) + 1, window.__ldd.lm = poses.length;
     }
     loop();
@@ -865,24 +1088,26 @@ function onState(p, st) {
   const plus = document.createElement('div'); plus.className = 'plus'; plus.textContent = '+1';
   if (sess.n > 1) plus.style.color = PCOL[p.i];
   $('stage').appendChild(plus); setTimeout(() => plus.remove(), 950);
-  arPick(p); setTimeout(() => { if (sess) { renderTree(); renderPlayers(); } }, 650); ding(false, p.i);
+  arPick(p, st); setTimeout(() => { if (sess) { renderTree(); renderPlayers(); } }, 650); ding(false, p.i);
   if (team === sess.target && !sess.celebrated) { sess.celebrated = true; say(sess.n > 1 ? `全隊摘到${team}顆，達成目標，太棒了！` : `${team}，達成目標，太棒了！`); confetti(); }
-  else if (sess.n === 1) say(String(team));
-  else if (team % 10 === 0) say(`大家一起摘了${team}顆！`);
+  else if (sess.n === 1 && !isReach()) say(String(team));
+  else if (team % 10 === 0) say(sess.n > 1 ? `大家一起摘了${team}顆！` : `${team}顆！`);
 }
 
 function tickUI(t) {
   const P = sess.players, prog = Math.max(0, ...P.map(p => (p.st ? p.st.progress : 0)));
   $('mFill').style.height = `${Math.round(prog * 100)}%`;
-  $('meter').classList.toggle('full', prog >= upPos());
+  $('meter').classList.toggle('full', prog >= upPosOf(P[0]));
   let cue;
   if (sess.n === 1) { const st = P[0].st || {}; cue = st.cue || (!st.count ? AR_GAME[sess.ex.id] : ''); }
   else {
     const lost = P.filter(p => p.st && !p.st.visible && p.st.cue);
     cue = lost.length ? `${lost.map(p => PNAME[p.i]).join('、')}請回到畫面裡` : teamCount() === 0 ? AR_GAME[sess.ex.id] : '';
   }
+  if (cue && /換到近一點/.test(cue)) sess.cueUntil = performance.now() + 1800, sess.cueHold = cue;
+  if (sess.cueHold && performance.now() < sess.cueUntil) cue = sess.cueHold;
   if ($('cue').textContent !== cue) $('cue').textContent = cue;
-  $('pClock').textContent = mmss(t);
+  $('pClock').textContent = sess.ex.timed ? mmss(Math.max(0, sess.ex.timed - t)) : mmss(t);
   $('sAct').textContent = mmss(Math.max(0, ...P.map(pActive)));
   const kcNow = P.reduce((s, p) => s + kcal(sess.ex.met, sess.kg, pActive(p)), 0);
   $('sKcal').textContent = kcNow.toFixed(1);
@@ -899,9 +1124,41 @@ function confetti() {
   }
 }
 
+// ---------- 結束：問要不要拍大合照 ----------
+function timeUp() {
+  if (!sess.counting) return;
+  sess.counting = false; say('時間到！'); ding(true);
+  wrapUp('時間到！');
+}
+function wrapUp(title = '') {
+  sess.counting = false;
+  if (sess.mode === 'live' && teamCount() > 0) {
+    overlay(`${title ? `<b style="font-size:clamp(48px,9vh,90px)">${title}</b>` : ''}<p style="font-size:26px;font-weight:900">要拍一張大合照嗎？</p><p style="font-size:18px">拍下大家和摘到的柑橘，做成成果卡。不拍也可以。</p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" data-act="photo">拍照</button><button class="btn ghost" type="button" data-act="nophoto" style="color:#fff">不用了，看成績</button></div>`);
+  } else finish();
+}
+function takePhoto() {
+  let k = 3;
+  const tickP = () => { overlay(`<b>${k}</b><p>大家看鏡頭，比個讚！</p>`); say(k === 3 ? '三' : k === 2 ? '二' : '一'); };
+  tickP();
+  const iv = setInterval(() => {
+    if (!sess || sess.stopped) return clearInterval(iv);
+    k--;
+    if (k > 0) return tickP();
+    clearInterval(iv); overlay('');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height;
+      try { snap.getContext('2d').drawImage(cv, 0, 0); } catch {}
+      const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 600);
+      say('拍好了！'); confetti();
+      setTimeout(() => finish(snap), 500);
+    }));
+  }, 1000);
+}
+
 function cleanup() {
   if (!sess) return;
   sess.stopped = true;
+  Music.stop();
   try { vid.pause(); } catch {}
   vid.onended = null;
   if (sess.stream) sess.stream.getTracks().forEach(t => t.stop());
@@ -912,15 +1169,42 @@ function cleanup() {
   overlay('');
 }
 
-function finish() {
+// 成果卡：照片＋摘到幾顆＋食物換算＋果園之旅
+async function makeCard(snap, info) {
+  try { await document.fonts.load('900 48px "Noto Sans TC"'); } catch {}
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), F = (w, s) => `${w} ${s}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
+  g.fillStyle = '#1d5734'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff'; g.font = F(900, 58); g.textBaseline = 'top'; g.fillText('樂齡動一動｜今日果園大合照', 54, 48);
+  g.fillStyle = '#cfe3d4'; g.font = F(700, 32); g.fillText(info.sub, 56, 126);
+  const px = 40, py = 190, pw = W - 80, ph = 760;
+  g.save(); g.beginPath(); g.roundRect ? g.roundRect(px, py, pw, ph, 36) : g.rect(px, py, pw, ph); g.clip();
+  g.fillStyle = '#0b2415'; g.fillRect(px, py, pw, ph);
+  if (snap && snap.width) { const k = Math.max(pw / snap.width, ph / snap.height), sw = snap.width * k, sh = snap.height * k; g.drawImage(snap, px + (pw - sw) / 2, py + (ph - sh) / 2, sw, sh); }
+  g.restore();
+  const box = (x, y, w, h, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 28) : g.rect(x, y, w, h); g.fill(); };
+  box(40, 980, 480, 200, '#ff8a1c'); box(560, 980, 480, 200, '#fff');
+  g.fillStyle = '#1b1205'; g.font = F(700, 32); g.fillText(info.n > 1 ? '全隊摘了' : '摘了', 72, 1006);
+  g.font = F(900, 96); g.fillText(`${info.reps} 顆`, 72, 1048);
+  g.fillStyle = '#1d5734'; g.font = F(700, 30); g.fillText(`消耗約 ${info.kcal.toFixed(1)} 大卡，差不多是`, 590, 1006);
+  g.fillStyle = '#c75f00'; g.font = F(900, info.food.length > 7 ? 54 : 66); g.fillText(info.food, 590, 1060);
+  g.fillStyle = '#fff'; g.font = F(700, 34); g.fillText(info.journey, 56, 1212);
+  g.fillStyle = '#9fc2a8'; g.font = F(500, 26); g.fillText('chinganchen-web.github.io/orange', 56, 1286);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+  return blob;
+}
+
+async function finish(snap) {
   if (!sess || sess.stopped) return;
-  const ex = sess.ex, P = [...sess.players].sort((a, b) => a.i - b.i), group = sess.n > 1;
+  const ex = sess.ex, P = [...sess.players].sort((a, b) => a.i - b.i), group = sess.n > 1, nPl = sess.n;
   const reps = teamCount(), sec = Math.max(0, ...P.map(pActive)), kc = P.reduce((s, p) => s + kcal(ex.met, sess.kg, pActive(p)), 0);
   cleanup();
+  let jr = null;
   if (reps > 0) {
     const all = store.get('ldd-history-v1', []);
-    all.push({ d: today(), ts: Date.now(), ex: ex.id, reps, kcal: +kc.toFixed(2), sec: Math.round(sec), n: sess.n });
+    all.push({ d: today(), ts: Date.now(), ex: ex.id, reps, kcal: +kc.toFixed(2), sec: Math.round(sec), n: nPl });
     store.set('ldd-history-v1', all.slice(-200));
+    jr = jAdd(reps);
   }
   const s3 = stars(reps, sess.target);
   $('rTitle').textContent = reps === 0 ? '沒關係，再試一次' : group ? (s3 === 3 ? '全隊達成目標！' : '大家做得真好！') : s3 === 3 ? '達成目標！' : '做得真好！';
@@ -931,27 +1215,64 @@ function finish() {
   $('rFoodIcon').innerHTML = foodIcon(fe.food.id, 64); $('rFood').textContent = fe.text; $('rBread').textContent = fe.bread ? `（大約 ${fe.bread}）` : '';
   const best = Math.max(1, ...P.map(p => p.count));
   $('rPlayers').innerHTML = group ? P.map(p => `<div><i style="background:${PCOL[p.i]}"></i><span>${PNAME[p.i]}</span><u><s style="width:${Math.round(p.count / best * 100)}%;background:${PCOL[p.i]}"></s></u><b>${p.count} 下</b><small>${kcal(ex.met, sess.kg, pActive(p)).toFixed(1)} 大卡</small></div>`).join('') : '';
+  // 果園之旅
+  let jLine = '';
+  if (jr) {
+    const w = jWhere(jr.after), nx = STOPS[(w.k + 1) % STOPS.length];
+    if (jr.arrived.length) {
+      const st = jr.arrived[jr.arrived.length - 1];
+      $('rJourney').innerHTML = `${stopIcon(st.i, 56)}<div><b>柑仔車抵達 ${st.n}！</b><span>${st.n}・${st.f}　再摘 ${w.toNext} 顆到 ${nx.n}</span></div>`;
+      jLine = `果園之旅：抵達 ${st.n}（${st.f}）`;
+    } else {
+      $('rJourney').innerHTML = `${stopIcon(STOPS[w.k].i, 56)}<div><b>果園之旅前進 ${reps} 顆</b><span>柑仔車在 ${STOPS[w.k].n}，再摘 ${w.toNext} 顆到 ${nx.n}</span></div>`;
+      jLine = `果園之旅：柑仔車在 ${STOPS[w.k].n}，再 ${w.toNext} 顆到 ${nx.n}`;
+    }
+  }
+  $('rJourney').hidden = !jr;
   $('rNote').textContent = reps === 0 ? '提醒：請讓身體在畫面裡，動作做大一點、慢一點。'
     : `${ex.name}以 MET60+ ${ex.met} 估算，${group ? `每人以 ${sess.kg} 公斤計` : `體重 ${sess.kg} 公斤`}；只算持續在動的時間。`;
+  // 成果卡
+  $('rCardBox').hidden = true;
+  if (snap && reps > 0) {
+    const d = new Date();
+    makeCard(snap, { n: nPl, reps, kcal: kc, food: fe.text, journey: jLine, sub: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}・${ex.name}${group ? `・${nPl} 人` : ''}` }).then(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob), file = new File([blob], '樂齡動一動大合照.jpg', { type: 'image/jpeg' });
+      $('rCard').src = url; $('rSave').href = url; $('rCardBox').hidden = false;
+      const canShare = !inFrame && navigator.canShare && navigator.canShare({ files: [file] });
+      $('rShare').hidden = !canShare; $('rSave').hidden = inFrame;
+      $('rCardNote').textContent = inFrame ? '在這個預覽頁裡，請按住圖片存起來。' : canShare ? '按「分享」可以傳到 LINE 群組。' : '';
+      $('rShare').onclick = () => navigator.share({ files: [file], title: '樂齡動一動大合照' }).catch(() => {});
+    });
+  }
   show('result');
-  if (reps > 0) say(`${group ? `大家一共摘了${reps}顆柑橘` : `做了${reps}下`}，消耗的熱量差不多是${speakQty(fe.text)}`);
-  renderLog();
+  if (reps > 0) {
+    let line = `${group ? `大家一共摘了${reps}顆柑橘` : `摘了${reps}顆柑橘`}，消耗的熱量差不多是${speakQty(fe.text)}`;
+    if (jr && jr.arrived.length) line += `。柑仔車抵達${jr.arrived[jr.arrived.length - 1].n}！`;
+    say(line);
+  }
+  renderLog(); renderJourney();
 }
 
-$('stop').addEventListener('click', () => { if (sess && !sess.counting) { cleanup(); show('home'); renderLog(); } else finish(); });
+$('stop').addEventListener('click', () => { if (sess && sess.phase !== 'play') { cleanup(); show('home'); renderLog(); } else if (sess && sess.counting) wrapUp(); else finish(); });
 $('goLive').addEventListener('click', () => start('live'));
 for (const id of ['goRec', 'goRec2', 'goPick', 'goLive']) $(id).addEventListener('pointerdown', unlockAudio);
 for (const id of ['recFile', 'pickFile']) $(id).addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) start(f); });
 $('again').addEventListener('click', () => { show('home'); if (LIVE) start('live'); else $('recFile').click(); });
 $('home2').addEventListener('click', () => { show('home'); renderLog(); });
-document.addEventListener('click', ev => { if (ev.target.closest('[data-act=home]')) { cleanup(); show('home'); renderLog(); } });
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('[data-act]'); if (!a) return;
+  if (a.dataset.act === 'home') { cleanup(); show('home'); renderLog(); }
+  if (a.dataset.act === 'photo') takePhoto();
+  if (a.dataset.act === 'nophoto') { overlay(''); finish(); }
+});
 
 // ---------- 開機 ----------
 function boot(d) {
   if (d && typeof d === 'object') Object.assign(S, d);
   demos.push({ svg: $('howFig'), cap: $('howSay'), id: () => S.ex }, { svg: $('dFig'), cap: $('dSay'), id: () => (sess ? sess.ex.id : S.ex) });
   requestAnimationFrame(demoTick);
-  renderSettings(); renderLog();
+  renderSettings(); renderLog(); renderJourney();
   loadModel().catch(() => {});
 }
 window.claude?.hot?.snapshot?.(() => ({ ...S }));
