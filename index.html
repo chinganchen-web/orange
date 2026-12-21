@@ -56,9 +56,14 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <style>
 .sec{padding:26px 0 6px}
 .sec h2{font-size:28px;margin-bottom:14px}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.cats button{min-height:52px;padding:6px 18px;border-radius:999px;border:3px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:20px;font-weight:700}
+.cats button[aria-selected=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.ex .chips{display:flex;flex-wrap:wrap;gap:4px;grid-column:2}
+.ex .chips i{font-style:normal;font-size:14px;font-weight:700;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--leaf2) 14%,transparent);color:var(--leaf2)}
 .exs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
 .ex{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 14px;align-items:center;text-align:start;padding:12px 16px 12px 10px;border-radius:22px;border:3px solid var(--line);background:var(--card);color:inherit}
-.ex svg{grid-row:span 3;width:96px;height:112px}
+.ex svg{grid-row:span 4;width:96px;height:112px}
 .ex b{font-size:25px;font-weight:900}
 .ex span{font-size:17px;color:var(--soft);line-height:1.4}
 .ex em{font-style:normal;font-size:15px;font-weight:700;color:var(--leaf2);justify-self:start}
@@ -71,6 +76,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <section class="sec">
   <div class="wrap">
     <h2>1. 選一個動作</h2>
+    <div class="cats" id="catList" role="tablist" aria-label="動作分類"></div>
     <div class="exs" id="exList"></div>
   </div>
 </section>
@@ -365,8 +371,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261221-2320';
-const APP_V = '20261221-2320';
+import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261221-2330';
+const APP_V = '20261221-2330';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -571,10 +577,15 @@ $('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(
 $('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}）`).join('、');
 
 // ---------- 設定 ----------
-const S = Object.assign({ ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1, music: 1, calib: 1 }, store.get('ldd-settings', {}));
+const S = Object.assign({ cat: 'all', ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1, music: 1, calib: 1 }, store.get('ldd-settings', {}));
 function saveS() { store.set('ldd-settings', S); }
 function renderSettings() {
-  $('exList').innerHTML = EXERCISES.map(e => `<button type="button" class="ex" data-ex="${e.id}" aria-pressed="${S.ex === e.id}">${figure(e.id)}<b>${e.name}</b><span>${e.tip}</span><em>${e.game ? '小遊戲・' : ''}${e.seated ? '可以坐著做' : '需要一張穩固的椅子'}</em></button>`).join('');
+  const CN = { seat: '坐著做', arm: '手臂肩膀', leg: '腿部力量', balance: '平衡', game: '小遊戲' };
+  if (!CATS.some(c => c.id === S.cat)) S.cat = 'all';
+  $('catList').innerHTML = CATS.map(c => `<button type="button" role="tab" data-cat="${c.id}" aria-selected="${S.cat === c.id}">${c.name}</button>`).join('');
+  const shown = EXERCISES.filter(e => S.cat === 'all' || e.cats.includes(S.cat));
+  if (!shown.some(e => e.id === S.ex)) S.ex = shown[0].id;
+  $('exList').innerHTML = shown.map(e => `<button type="button" class="ex" data-ex="${e.id}" aria-pressed="${S.ex === e.id}">${figure(e.id)}<b>${e.name}</b><span>${e.tip}</span><span class="chips">${e.cats.map(c => `<i>${CN[c]}</i>`).join('')}</span>${e.seated ? '' : '<em>需要一張穩固的椅子</em>'}</button>`).join('');
   $('kg').value = S.kg; $('target').value = S.target;
   for (const id of ['facing', 'voice', 'players', 'music', 'calib']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
   $('recFile').setAttribute('capture', S.facing);
@@ -588,6 +599,7 @@ function renderSettings() {
   $('goLive').textContent = np > 1 ? `開始：${np} 人一起${e.name}` : e.timed ? `開始：${e.name} ${e.timed} 秒` : `開始：${e.name} ${S.target} 下`;
   $('goRec').textContent = `錄一段「${e.name}」`;
 }
+$('catList').addEventListener('click', ev => { const b = ev.target.closest('[data-cat]'); if (b) { S.cat = b.dataset.cat; saveS(); renderSettings(); } });
 $('exList').addEventListener('click', ev => { const b = ev.target.closest('[data-ex]'); if (b) { S.ex = b.dataset.ex; saveS(); renderSettings(); } });
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-step]'); if (!b) return;

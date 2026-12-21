@@ -4,12 +4,18 @@
 // MET60+：2024 高齡者身體活動代謝當量表（Older Adult Compendium, Willis et al. 2024），
 // 1 MET60+ = 2.7 mL/kg/min。各動作取表中最接近的項目估算。
 export const EXERCISES = [
-  { id: 'arms', name: '舉手伸展', tip: '雙手慢慢舉高過頭，再放下來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
-  { id: 'wings', name: '展翅擴胸', tip: '雙手往兩旁打開到肩膀高，再放下來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
-  { id: 'stand', name: '椅子坐站', tip: '從椅子上站起來，再慢慢坐回去', need: '全身入鏡，側面拍最準', seated: false, met: 3.0, metRef: '0205160 深蹲（輕度）' },
-  { id: 'march', name: '原地踏步', tip: '左右膝蓋輪流抬高，坐著也可以', need: '腰部到膝蓋入鏡', seated: true, met: 3.5, metRef: '0211360 椅子運動' },
-  { id: 'sway', name: '搖果樹', tip: '身體慢慢往左、往右傾，頭去碰兩邊的柑橘', need: '上半身和腰部入鏡', seated: true, game: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
-  { id: 'reach', name: '打柑橘', tip: '伸手去碰畫面裡冒出來的柑橘，左右上下都有', need: '上半身入鏡，兩邊留出伸手的空間', seated: true, game: true, timed: 60, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'arms', cats: ['seat', 'arm'], name: '舉手伸展', tip: '雙手慢慢舉高過頭，再放下來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'wings', cats: ['seat', 'arm'], name: '展翅擴胸', tip: '雙手往兩旁打開到肩膀高，再放下來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'stand', cats: ['leg'], name: '椅子坐站', tip: '從椅子上站起來，再慢慢坐回去', need: '全身入鏡，側面拍最準', seated: false, met: 3.0, metRef: '0205160 深蹲（輕度）' },
+  { id: 'march', cats: ['seat', 'leg'], name: '原地踏步', tip: '左右膝蓋輪流抬高，坐著也可以', need: '腰部到膝蓋入鏡', seated: true, met: 3.5, metRef: '0211360 椅子運動' },
+  { id: 'sway', cats: ['seat', 'balance', 'game'], name: '搖果樹', tip: '身體慢慢往左、往右傾，頭去碰兩邊的柑橘', need: '上半身和腰部入鏡', seated: true, game: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'reach', cats: ['seat', 'arm', 'balance', 'game'], name: '打柑橘', tip: '伸手去碰畫面裡冒出來的柑橘，左右上下都有', need: '上半身入鏡，兩邊留出伸手的空間', seated: true, game: true, timed: 60, met: 2.8, metRef: '0219160 椅子瑜伽' },
+];
+
+// 分類：長輩依「怎麼做」或「練哪裡」挑動作
+export const CATS = [
+  { id: 'all', name: '全部' }, { id: 'seat', name: '坐著做' }, { id: 'arm', name: '手臂肩膀' },
+  { id: 'leg', name: '腿部力量' }, { id: 'balance', name: '平衡' }, { id: 'game', name: '小遊戲' },
 ];
 
 export const byId = id => EXERCISES.find(e => e.id === id) || EXERCISES[0];
