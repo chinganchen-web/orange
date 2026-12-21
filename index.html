@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>樂齡動一動</title>
 <link rel="icon" href="data:,">
-<meta name="claude:search" content="給長輩用的 AR 實境互動運動遊戲。手機鏡頭畫面裡出現跟著身體位置走的柑橘，做舉手、展翅、椅子坐站或原地踏步就能摘下來，畫面自動數次數並放進果籃。依體重與運動時間估算消耗的大卡，並記錄當天的運動量。類似體感遊戲或擴增實境健身遊戲。">
+<meta name="claude:search" content="給長輩用的 AR 實境互動運動遊戲。手機鏡頭畫面裡出現跟著身體位置走的柑橘，做舉手、展翅、椅子坐站或原地踏步就能摘下來，畫面自動數次數並放進果籃。最多四人可以同時入鏡一起玩，各自有顏色和次數，合力裝滿全隊果籃。依體重與運動時間估算消耗的大卡，並記錄當天的運動量。類似體感遊戲或擴增實境健身遊戲。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -44,7 +44,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="wrap">
     <div>
       <h1>樂齡動一動</h1>
-      <p>AR 實境互動運動遊戲：鏡頭畫面裡會長出柑橘，舉手、站起來、抬膝蓋就能摘下來。畫面自動數次數、算大卡。</p>
+      <p>AR 實境互動運動遊戲：鏡頭畫面裡會長出柑橘，舉手、站起來、抬膝蓋就能摘下來。畫面自動數次數、算大卡，最多 4 人可以一起玩。</p>
       <div id="status" role="status"><i></i><span id="statusText">動作辨識準備中…</span></div>
     </div>
     <svg id="heroArt" viewBox="0 0 320 230" aria-hidden="true"></svg>
@@ -103,13 +103,19 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .step small{font-size:20px;font-weight:700;flex:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{min-height:60px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:inherit;font-weight:700;font-size:19px;line-height:1.25;padding:6px}
+.seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hint{margin:8px 0 0;font-size:16px;line-height:1.45;color:var(--soft)}
+.hint:empty{display:none}
 .seg button[aria-pressed=true]{border-color:var(--leaf2);background:var(--leaf2);color:#fff}
 </style>
 <section class="sec">
   <div class="wrap">
     <h2>2. 設定</h2>
     <div class="sets">
-      <div class="set"><span>體重（算大卡用）</span>
+      <div class="set"><span>一起玩的人數</span>
+        <div class="seg seg4" id="players"><button type="button" data-v="1">1 人</button><button type="button" data-v="2">2 人</button><button type="button" data-v="3">3 人</button><button type="button" data-v="4">4 人</button></div>
+        <p class="hint" id="pHint"></p></div>
+      <div class="set"><span id="kgLabel">體重（算大卡用）</span>
         <div class="step"><button type="button" data-step="kg:-1" aria-label="體重減少">−</button><input id="kg" type="number" inputmode="numeric" min="30" max="150" aria-label="體重公斤"><small>公斤</small><button type="button" data-step="kg:1" aria-label="體重增加">+</button></div></div>
       <div class="set"><span>目標次數</span>
         <div class="step"><button type="button" data-step="target:-5" aria-label="目標減少">−</button><input id="target" type="number" inputmode="numeric" min="5" max="60" aria-label="目標次數"><small>下</small><button type="button" data-step="target:5" aria-label="目標增加">+</button></div></div>
@@ -237,6 +243,15 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .stats div{background:rgba(0,0,0,.22);border-radius:18px;padding:6px 16px;font-size:16px}
 .stats b{display:block;font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
 @media(min-aspect-ratio:1/1){.orch{flex-direction:column;justify-content:center;padding:0 14px 14px 0}.orch svg{height:auto;width:100%;max-height:52vh}.stats{grid-template-columns:1fr 1fr;width:100%}}
+.orch{flex-wrap:wrap}
+.plist{flex:1 1 100%;display:flex;gap:6px}
+.plist:empty{display:none}
+.plist div{flex:1 1 0;display:flex;align-items:center;gap:6px;border-radius:14px;padding:4px 10px;font-size:16px;font-weight:700}
+.plist i{width:14px;height:14px;border-radius:50%;flex:none}
+.plist b{margin-inline-start:auto;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+@media(min-aspect-ratio:1/1){.orch{flex-wrap:nowrap}.plist{flex:none;display:grid;grid-template-columns:1fr 1fr;width:100%}#play.group .demo{width:min(20%,150px)}}
+#play.group .cnt b{font-size:clamp(44px,9vh,84px)}
+#play.group .cnt{padding:4px 16px 8px}
 .org{transform-box:fill-box;transform-origin:center}
 .org.new{animation:grow .6s}
 @keyframes grow{0%{transform:scale(0)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
@@ -247,6 +262,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <div class="orch">
   <svg id="tree" viewBox="0 0 200 200" aria-label="果籃"></svg>
   <div class="stats"><div><b id="sKcal">0.0</b>大卡</div><div><b id="sAct">00:00</b>運動時間</div></div>
+  <div class="plist" id="pList"></div>
 </div>
 </section>
 
@@ -263,6 +279,15 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 22px}
 .grid4 div{background:rgba(0,0,0,.22);border-radius:22px;padding:12px}
 .grid4 b{display:block;font-size:46px;font-weight:900;line-height:1.1}
+.rplayers{display:grid;gap:8px;margin:-8px 0 22px;text-align:start}
+.rplayers:empty{display:none}
+.rplayers div{display:grid;grid-template-columns:auto 3em minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;background:rgba(0,0,0,.22);border-radius:16px;padding:8px 14px}
+.rplayers i{width:16px;height:16px;border-radius:50%}
+.rplayers span{font-weight:900;font-size:20px}
+.rplayers u{height:14px;border-radius:7px;background:rgba(255,255,255,.18);overflow:hidden}
+.rplayers s{display:block;height:100%;border-radius:7px}
+.rplayers b{font-size:22px}
+.rplayers small{font-size:15px;color:#cfe3d4;min-width:5.5em;text-align:end}
 .res .acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .res .acts .btn{flex:1 1 220px}
 .res .acts .ghost{color:#fff}
@@ -277,6 +302,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <div><b id="rTime">0:00</b>運動時間</div>
     <div><b id="rOrg">0</b>顆柑橘</div>
   </div>
+  <div class="rplayers" id="rPlayers"></div>
   <div class="acts"><button class="btn" id="again" type="button">再做一次</button><button class="btn ghost" id="home2" type="button">換個動作</button></div>
   <small id="rNote"></small>
 </div>
@@ -371,7 +397,7 @@ function demoTick(ts) {
 const figure = id => { const [a, b] = POSES[id]; return `<svg class="fig" viewBox="0 0 120 140" aria-hidden="true"><g class="a">${person(a, a.side)}</g><g class="b">${person(b, b.side)}</g></svg>`; };
 
 // 果樹：花苞位置用向日葵螺旋排在樹冠裡
-const MAXSLOT = 30;
+const MAXSLOT = 45;
 const slotsFor = n => Array.from({ length: n }, (_, i) => {
   const r = Math.sqrt((i + 0.5) / n), th = i * 2.39996 + 0.6;
   return [100 + Math.cos(th) * r * 62, 76 + Math.sin(th) * r * 44];
@@ -390,7 +416,7 @@ function treeSVG(slots, filled, extra, ground = true) {
 // 果籃：摘到的柑橘堆起來；空位是虛線圈
 function basketSVG(n, filled, extra) {
   let b = 1; while (b * (b + 1) / 2 < n) b++;
-  b = Math.min(b, 8);
+  b = Math.min(b, 9);
   const r = Math.min(15, 128 / (2 * b)), pos = [];
   for (let row = 0, left = n; left > 0; row++) {
     const m = Math.min(Math.max(b - row, 1), left);
@@ -412,18 +438,21 @@ $('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(
 $('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}）`).join('、');
 
 // ---------- 設定 ----------
-const S = Object.assign({ ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1 }, store.get('ldd-settings', {}));
+const S = Object.assign({ ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1 }, store.get('ldd-settings', {}));
 function saveS() { store.set('ldd-settings', S); }
 function renderSettings() {
   $('exList').innerHTML = EXERCISES.map(e => `<button type="button" class="ex" data-ex="${e.id}" aria-pressed="${S.ex === e.id}">${figure(e.id)}<b>${e.name}</b><span>${e.tip}</span><em>${e.seated ? '可以坐著做' : '需要一張穩固的椅子'}</em></button>`).join('');
   $('kg').value = S.kg; $('target').value = S.target;
-  for (const id of ['facing', 'voice']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
+  for (const id of ['facing', 'voice', 'players']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
   $('recFile').setAttribute('capture', S.facing);
   const e = byId(S.ex), g = GUIDE[e.id];
   $('howT').textContent = `${e.name}：${AR_GAME[e.id]}`;
   $('howSteps').innerHTML = g.steps.map(x => `<li>${x}</li>`).join('');
   $('howTip').textContent = `小提醒：${g.tip}`;
-  $('goLive').textContent = `開始：${e.name} ${S.target} 下`;
+  const np = +S.players || 1;
+  $('kgLabel').textContent = np > 1 ? '平均體重（算大卡用）' : '體重（算大卡用）';
+  $('pHint').textContent = np > 1 ? `每人目標 ${S.target} 下，全隊一起摘 ${S.target * np} 顆。手機或平板橫放、放遠一點（3–4 步），大家並排、彼此隔一個手臂寬，全部都要入鏡；接電視或投影大家看得更清楚。` : '';
+  $('goLive').textContent = np > 1 ? `開始：${np} 人一起${e.name}` : `開始：${e.name} ${S.target} 下`;
   $('goRec').textContent = `錄一段「${e.name}」`;
 }
 $('exList').addEventListener('click', ev => { const b = ev.target.closest('[data-ex]'); if (b) { S.ex = b.dataset.ex; saveS(); renderSettings(); } });
@@ -437,9 +466,9 @@ for (const k of ['kg', 'target']) $(k).addEventListener('change', () => {
   const lim = k === 'kg' ? [30, 150] : [5, 60];
   S[k] = Math.max(lim[0], Math.min(lim[1], Math.round(+$(k).value) || S[k])); saveS(); renderSettings();
 });
-for (const id of ['facing', 'voice']) $(id).addEventListener('click', ev => {
+for (const id of ['facing', 'voice', 'players']) $(id).addEventListener('click', ev => {
   const b = ev.target.closest('[data-v]'); if (!b) return;
-  S[id] = id === 'voice' ? +b.dataset.v : b.dataset.v; saveS(); renderSettings();
+  S[id] = id === 'facing' ? b.dataset.v : +b.dataset.v; saveS(); renderSettings();
 });
 
 // 在 Claude 預覽頁裡相機會被擋；放到自己的網站（https）才能即時開相機
@@ -466,7 +495,7 @@ function renderLog() {
   $('tMin').textContent = Math.round(td.reduce((s, r) => s + r.sec, 0) / 60);
   $('log').innerHTML = all.slice(-6).reverse().map(r => {
     const d = new Date(r.ts);
-    return `<li><b>${EXNAME[r.ex] || ''} ${r.reps} 下</b><span>${r.kcal.toFixed(1)} 大卡・${mmss(r.sec)}</span><span>${r.d === t ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`} ${pad(d.getHours())}:${pad(d.getMinutes())}</span></li>`;
+    return `<li><b>${EXNAME[r.ex] || ''} ${r.reps} 下${r.n > 1 ? `（${r.n} 人）` : ''}</b><span>${r.kcal.toFixed(1)} 大卡・${mmss(r.sec)}</span><span>${r.d === t ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`} ${pad(d.getHours())}:${pad(d.getMinutes())}</span></li>`;
   }).join('') || '<li><span>還沒有紀錄，做完一次就會出現在這裡。</span></li>';
 }
 
@@ -520,11 +549,11 @@ function unlockAudio() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {}
   try { if (!unlockAudio.done && S.voice) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); unlockAudio.done = 1; } } catch {}
 }
-function ding(hi) {
+function ding(hi, who = 0) {
   if (!AC) return;
   try {
     const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'triangle'; o.frequency.setValueAtTime(hi ? 880 : 660, t); o.frequency.exponentialRampToValueAtTime(hi ? 1320 : 990, t + .12);
+    o.type = 'triangle'; const f = (hi ? 880 : 660) * [1, 1.125, 1.25, 1.5][who % 4]; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + .12);
     g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .35);
     o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .36);
   } catch {}
@@ -539,35 +568,54 @@ function say(text) {
   } catch {}
 }
 
-// ---------- 運動中 ----------
+// ---------- 運動中（1–4 人，同一個鏡頭） ----------
 const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
 let sess = null;
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
 const KEY = { arms: [15, 16], wings: [15, 16], stand: [23, 24, 25, 26], march: [25, 26] };
+const PCOL = ['#ff8a1c', '#3fa9f5', '#ff5fa2', '#8fd14f'];
+const PNAME = ['1號', '2號', '3號', '4號'];
+const upPos = () => { const R = RULES[sess.ex.id]; return (R.up - R.lo) / (R.hi - R.lo); };
+const mirrored = () => sess.mode === 'live' && S.facing === 'user';
+const teamCount = () => sess.players.reduce((s, p) => s + p.count, 0);
+const pActive = p => (p.st ? p.st.active : 0);
 
 function show(id) { for (const v of ['home', 'play', 'result']) $(v).hidden = v !== id; window.scrollTo(0, 0); }
 function overlay(html, wait) { const o = $('ovl'); o.innerHTML = html; o.hidden = !html; if (wait) o.dataset.wait = 1; else delete o.dataset.wait; }
 
 function renderTree() {
-  const n = Math.min(sess.target, MAXSLOT), c = sess.count;
+  const n = Math.min(sess.target, MAXSLOT), c = teamCount();
   $('tree').innerHTML = basketSVG(n, Math.min(c, n), Math.max(0, c - n));
 }
+function renderPlayers() {
+  if (sess.n < 2) { $('pList').innerHTML = ''; return; }
+  $('pList').innerHTML = sess.players.map(p => {
+    const pc = Math.min(100, Math.round(p.count / sess.perTarget * 100));
+    return `<div style="background:linear-gradient(90deg,${PCOL[p.i]}66 ${pc}%,rgba(0,0,0,.22) ${pc}%)"><i style="background:${PCOL[p.i]}"></i>${PNAME[p.i]}<b>${p.count}</b></div>`;
+  }).join('');
+}
+const newPlayer = (i, exId) => ({ i, counter: createCounter(exId), count: 0, st: null, cx: null, seen: -1e9, ar: { tg: [], gone: [], kneeY: null } });
 
 async function start(source) {
   unlockAudio();
-  const ex = byId(S.ex);
-  sess = { ex, target: S.target, kg: S.kg, counter: createCounter(ex.id), count: 0, st: null, mode: source === 'live' ? 'live' : 'file', t0: 0, counting: false, lastVT: -1, stopped: false, celebrated: false, ar: { tg: [], gone: [], parts: [], kneeY: null }, file: source instanceof File ? source : null };
-  $('pName').textContent = ex.name; $('cNum').textContent = '0'; $('cOf').textContent = `/ ${sess.target} 下`;
+  const ex = byId(S.ex), n = Math.max(1, Math.min(4, +S.players || 1));
+  sess = { ex, n, perTarget: S.target, target: S.target * n, kg: S.kg, players: Array.from({ length: n }, (_, i) => newPlayer(i, ex.id)), parts: [], seenN: 0,
+    mode: source === 'live' ? 'live' : 'file', t0: 0, counting: false, lastVT: -1, stopped: false, celebrated: false, file: source instanceof File ? source : null };
+  $('play').classList.toggle('group', n > 1);
+  $('pName').textContent = n > 1 ? `${ex.name}・${n} 人` : ex.name;
+  $('cNum').textContent = '0'; $('cOf').textContent = n > 1 ? `/ ${sess.target} 顆・全隊` : `/ ${sess.target} 下`;
   $('cue').textContent = ''; $('sKcal').textContent = '0.0'; $('sAct').textContent = '00:00'; $('pClock').textContent = '00:00';
-  const R = RULES[ex.id]; $('mMark').style.bottom = `${(R.up - R.lo) / (R.hi - R.lo) * 100}%`; $('mFill').style.height = '0';
-  renderTree(); show('play'); sizeCanvas();
+  $('mMark').style.bottom = `${upPos() * 100}%`; $('mFill').style.height = '0';
+  renderTree(); renderPlayers(); show('play'); sizeCanvas();
   if (!LM) { overlay(`<p>動作辨識準備中…</p>`, true); try { await loadModel(); } catch { overlay(`<p>動作辨識載入失敗。請確認網路後重新整理頁面。</p><button class="btn" type="button" data-act="home">回首頁</button>`); return; } }
   if (sess.stopped) return;
+  if (LM.__n !== n) { try { await LM.setOptions({ numPoses: n }); LM.__n = n; } catch (e) { console.warn('numPoses', e); } }
   overlay('');
   try {
     if (sess.mode === 'live') {
       let stream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, width: { ideal: 960 }, height: { ideal: 720 } } }); }
+      const big = n > 1 ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 960 }, height: { ideal: 720 } };
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, ...big } }); }
       catch (e) { if (!/Overconstrained|NotFound/.test(e.name)) throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }
       if (sess.stopped) { stream.getTracks().forEach(t => t.stop()); return; }
       sess.stream = stream; vid.srcObject = stream; vid.muted = true;
@@ -575,6 +623,9 @@ async function start(source) {
       try { sess.lock = await navigator.wakeLock?.request('screen'); } catch {}
       loop(); await countdown();
       if (sess.stopped) return;
+      // 倒數完依畫面由左到右重新編號
+      sess.players.sort((a, b) => (a.cx ?? 9) - (b.cx ?? 9)).forEach((p, i) => (p.i = i));
+      renderPlayers();
       sess.t0 = performance.now(); sess.counting = true;
     } else {
       sess.url = URL.createObjectURL(sess.file);
@@ -586,26 +637,25 @@ async function start(source) {
     }
   } catch (e) {
     console.error(e);
-    const n = e && e.name || '';
+    const nm = e && e.name || '';
     const msg = sess.mode !== 'live' ? '這段影片播放不了，請換一段影片再試。'
-      : /NotAllowed|Security/.test(n) ? '相機權限被擋住了。請在網址列左邊的鎖頭或「aA」裡把「相機」改成允許，再重新整理這個頁面。iPhone 也可以到「設定 → Safari → 相機」改成允許。'
-      : /NotFound|Overconstrained/.test(n) ? '找不到相機。這台裝置可能沒有相機，請改用手機打開。'
-      : /NotReadable|Abort/.test(n) ? '相機正在被別的程式使用（例如視訊通話或相機 App），請先關掉再試一次。'
-      : `開不了相機（${n || '未知原因'}）。請改用手機的 Safari 或 Chrome 打開，或用「錄影後計算」。`;
+      : /NotAllowed|Security/.test(nm) ? '相機權限被擋住了。請在網址列左邊的鎖頭或「aA」裡把「相機」改成允許，再重新整理這個頁面。iPhone 也可以到「設定 → Safari → 相機」改成允許。'
+      : /NotFound|Overconstrained/.test(nm) ? '找不到相機。這台裝置可能沒有相機，請改用手機打開。'
+      : /NotReadable|Abort/.test(nm) ? '相機正在被別的程式使用（例如視訊通話或相機 App），請先關掉再試一次。'
+      : `開不了相機（${nm || '未知原因'}）。請改用手機的 Safari 或 Chrome 打開，或用「錄影後計算」。`;
     overlay(`<p>${msg}</p><button class="btn" type="button" data-act="home">回首頁</button>`);
   }
 }
 
 function countdown() {
   return new Promise(res => {
-    let n = 8; const ex = sess.ex;
-    const g = GUIDE[ex.id];
-    const draw = () => overlay(`<b>${n}</b><p><strong style="color:#ffd34f">${AR_GAME[ex.id]}</strong><br>請讓${ex.need}</p><p style="font-size:19px;text-align:start">${g.steps.map((x, i) => `${i + 1}. ${x}`).join('<br>')}</p>`);
-    draw(); say(`準備。${g.say.join('，')}`);
+    let k = sess.n > 1 ? 10 : 8; const ex = sess.ex, g = GUIDE[ex.id];
+    const draw = () => overlay(`<b>${k}</b><p><strong style="color:#ffd34f">${AR_GAME[ex.id]}</strong><br>請讓${ex.need}${sess.n > 1 ? `<br>大家並排，彼此隔一個手臂寬，${sess.n} 個人都要入鏡（已看到 ${Math.min(sess.seenN, sess.n)} 人）` : ''}</p><p style="font-size:19px;text-align:start">${g.steps.map((x, i) => `${i + 1}. ${x}`).join('<br>')}</p>`);
+    draw(); say(sess.n > 1 ? `準備，大家並排站好。${g.say.join('，')}` : `準備。${g.say.join('，')}`);
     const iv = setInterval(() => {
       if (sess.stopped) { clearInterval(iv); overlay(''); return res(); }
-      n--; if (n <= 0) { clearInterval(iv); overlay(''); say('開始'); ding(true); return res(); }
-      draw(); if (n <= 3) say(String(n));
+      k--; if (k <= 0) { clearInterval(iv); overlay(''); say('開始'); ding(true); return res(); }
+      draw(); if (k <= 3) say(String(k));
     }, 1000);
   });
 }
@@ -616,28 +666,54 @@ function sizeCanvas() {
 }
 addEventListener('resize', () => sess && !sess.stopped && sizeCanvas());
 
+// 把這一格偵測到的人，對應到上一格的同一位玩家（看身體中心的左右位置）
+function centerX(lm) {
+  const xs = [11, 12, 23, 24].map(i => lm[i]).filter(p => p && (p.visibility ?? 1) > .5).map(p => p.x);
+  if (!xs.length) return null;
+  const x = xs.reduce((a, b) => a + b, 0) / xs.length;
+  return mirrored() ? 1 - x : x;
+}
+function assign(poses, now) {
+  const P = sess.players, out = P.map(() => null), cs = poses.map(centerX), tp = new Set(), td = new Set(), pairs = [];
+  P.forEach((p, i) => { if (p.cx !== null && now - p.seen < 3000) cs.forEach((c, j) => c !== null && pairs.push([Math.abs(p.cx - c), i, j])); });
+  pairs.sort((a, b) => a[0] - b[0]);
+  for (const [d, i, j] of pairs) if (d < 0.2 && !tp.has(i) && !td.has(j)) { out[i] = poses[j]; tp.add(i); td.add(j); }
+  const rest = cs.map((c, j) => [c, j]).filter(([c, j]) => c !== null && !td.has(j)).sort((a, b) => a[0] - b[0]);
+  for (const [, j] of rest) {
+    const i = P.findIndex((p, k) => !tp.has(k) && (p.cx === null || now - p.seen >= 3000));
+    if (i < 0) break;
+    out[i] = poses[j]; tp.add(i); td.add(j);
+  }
+  out.forEach((lm, i) => { const c = lm && centerX(lm); if (c !== null && c !== undefined && lm) { P[i].cx = P[i].cx === null ? c : P[i].cx * .7 + c * .3; P[i].seen = now; } });
+  return out;
+}
+
 // ---------- AR：把柑橘放進鏡頭畫面，跟著身體位置走 ----------
 const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打開，摘兩邊的柑橘', stand: '站起來，頭碰到上面的柑橘', march: '膝蓋抬高，踢到柑橘' };
-function arTargets(P) {
-  const id = sess.ex.id, ls = P(11), rs = P(12), lh = P(23), rh = P(24);
-  if (!ls.v || !rs.v) return [];
-  const sw = Math.hypot(ls.x - rs.x, ls.y - rs.y) || 1, mx = (ls.x + rs.x) / 2;
-  const T = lh.v && rh.v ? Math.hypot(mx - (lh.x + rh.x) / 2, (ls.y + rs.y) / 2 - (lh.y + rh.y) / 2) : sw * 1.6;
-  const out = s => Math.sign(s.x - mx) || 1;
+function bodyFrame(P) {
+  const ls = P(11), rs = P(12), lh = P(23), rh = P(24);
+  if (!ls.v || !rs.v) return null;
+  const sw = Math.hypot(ls.x - rs.x, ls.y - rs.y) || 1, mx = (ls.x + rs.x) / 2, my = (ls.y + rs.y) / 2;
+  const hips = lh.v && rh.v;
+  const T = hips ? Math.hypot(mx - (lh.x + rh.x) / 2, my - (lh.y + rh.y) / 2) : sw * 1.6;
+  return { ls, rs, sw, mx, my, T, cy: hips ? (my + (lh.y + rh.y) / 2) / 2 : my + T / 2 };
+}
+function arTargets(P, B) {
+  const id = sess.ex.id, { ls, rs, sw, mx, T } = B, out = s => Math.sign(s.x - mx) || 1;
   if (id === 'arms') return [ls, rs].map(s => ({ x: s.x + out(s) * 0.12 * sw, y: s.y - 1.0 * T, r: sw }));
   if (id === 'wings') return [ls, rs].map(s => ({ x: s.x + out(s) * 1.0 * T, y: s.y - 0.05 * T, r: sw }));
   if (id === 'stand') {
-    const ks = [P(25), P(26)].filter(k => k.v), n = P(0);
+    const ks = [P(25), P(26)].filter(k => k.v), nz = P(0);
     if (!ks.length) return [];
-    return [{ x: n.v ? n.x : mx, y: ks.reduce((a, k) => a + k.y, 0) / ks.length - 2.2 * T, r: sw }];
+    return [{ x: nz.v ? nz.x : mx, y: ks.reduce((a, k) => a + k.y, 0) / ks.length - 2.2 * T, r: sw }];
   }
-  return [[23, 25], [24, 26]].map(([h, k]) => { const H = P(h), K = P(k); return H.v && K.v ? { x: K.x, y: H.y + 0.1 * T, r: sw, knee: k } : null; }).filter(Boolean);
+  return [[23, 25], [24, 26]].map(([h, k]) => { const H = P(h), K = P(k); return H.v && K.v ? { x: K.x, y: H.y + 0.1 * T, r: sw } : null; }).filter(Boolean);
 }
-function drawOrange(x, y, r, glow, gold, scale) {
+function drawOrange(x, y, r, glow, gold, scale, col) {
   ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
   ctx.lineWidth = r * 0.2;
   ctx.beginPath(); ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke();
-  if (glow > 0) { ctx.beginPath(); ctx.arc(0, 0, r * 1.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * glow); ctx.strokeStyle = gold ? '#ffd34f' : '#ffffff'; ctx.stroke(); }
+  if (glow > 0) { ctx.beginPath(); ctx.arc(0, 0, r * 1.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * glow); ctx.strokeStyle = gold ? '#ffd34f' : col; ctx.stroke(); }
   const g = ctx.createRadialGradient(-r * .35, -r * .35, r * .1, 0, 0, r);
   g.addColorStop(0, '#ffd08a'); g.addColorStop(.55, '#ff8a1c'); g.addColorStop(1, '#d86400');
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
@@ -645,16 +721,16 @@ function drawOrange(x, y, r, glow, gold, scale) {
   ctx.fillStyle = '#6b3d1f'; ctx.fillRect(-r * .06, -r * 1.15, r * .12, r * .25);
   ctx.restore();
 }
-function arPick(st) {
-  const A = sess.ar; if (!A.tg.length) return;
+function arPick(p) {
+  const A = p.ar; if (!A.tg.length) return;
   let picks = A.tg.map((_, i) => i);
-  if (sess.ex.id === 'march' && A.tg.length === 2) picks = [A.kneeY[0] < A.kneeY[1] ? 0 : 1];
-  const now = performance.now();
+  if (sess.ex.id === 'march' && A.tg.length === 2 && A.kneeY) picks = [A.kneeY[0] < A.kneeY[1] ? 0 : 1];
+  const now = performance.now(), cols = sess.n > 1 ? [PCOL[p.i], '#ffd34f', '#ffffff', '#ff8a1c'] : ['#ff8a1c', '#ffd34f', '#7be38f', '#ffffff'];
   for (const i of picks) {
-    const t = A.tg[i]; A.gone[i] = now;
+    const t = A.tg[i]; if (!t) continue; A.gone[i] = now;
     for (let k = 0; k < 16; k++) {
       const a = Math.random() * Math.PI * 2, v = (0.5 + Math.random()) * t.r * 4;
-      A.parts.push({ x: t.x, y: t.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - t.r * 2, life: 1, c: ['#ff8a1c', '#ffd34f', '#7be38f', '#ffffff'][k % 4], s: t.r * (0.12 + Math.random() * 0.12) });
+      sess.parts.push({ x: t.x, y: t.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - t.r * 2, life: 1, c: cols[k % 4], s: t.r * (0.12 + Math.random() * 0.12) });
     }
     flyToBasket(t.x, t.y);
   }
@@ -668,48 +744,57 @@ function flyToBasket(x, y) {
   setTimeout(() => el.remove(), 800);
 }
 
-function draw(lm) {
+function draw(got) {
   const W = cv.width, H = cv.height, vw = vid.videoWidth, vh = vid.videoHeight, now = performance.now();
   ctx.fillStyle = '#0b2415'; ctx.fillRect(0, 0, W, H);
   if (!vw) return;
-  const k = Math.min(W / vw, H / vh), dw = vw * k, dh = vh * k, dx = (W - dw) / 2, dy = (H - dh) / 2;
-  const mirror = sess.mode === 'live' && S.facing === 'user';
+  const k = Math.min(W / vw, H / vh), dw = vw * k, dh = vh * k, dx = (W - dw) / 2, dy = (H - dh) / 2, mir = mirrored(), group = sess.n > 1;
   ctx.save();
-  if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  if (mir) { ctx.translate(W, 0); ctx.scale(-1, 1); }
   ctx.drawImage(vid, dx, dy, dw, dh);
   ctx.restore();
-  const A = sess.ar, R = RULES[sess.ex.id], upP = (R.up - R.lo) / (R.hi - R.lo);
-  const prog = sess.st ? sess.st.progress : 0, gold = prog >= upP;
-  if (lm) {
-    const P = i => { const p = lm[i]; let x = dx + p.x * dw; if (mirror) x = W - x; return { x, y: dy + p.y * dh, v: (p.visibility ?? 1) > 0.5 }; };
-    // 淡淡的骨架＋發光的手腳
-    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, W / 160); ctx.strokeStyle = 'rgba(255,255,255,.55)';
-    for (const [a, b] of BONES) { const pa = P(a), pb = P(b); if (pa.v && pb.v) { ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); } }
-    for (const i of KEY[sess.ex.id]) { const q = P(i); if (!q.v) continue;
-      ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(10, W / 50), 0, Math.PI * 2);
-      ctx.fillStyle = gold ? 'rgba(255,211,79,.95)' : 'rgba(255,255,255,.9)'; ctx.fill(); }
-    // 柑橘目標：位置跟著身體，平滑移動
-    const tg = arTargets(P);
-    if (tg.length !== A.tg.length) A.tg = tg.map(t => ({ ...t }));
-    else A.tg.forEach((t, i) => { t.x += (tg[i].x - t.x) * .3; t.y += (tg[i].y - t.y) * .3; t.r += (tg[i].r - t.r) * .3; });
-    A.kneeY = [P(25).y, P(26).y];
-  }
-  // 人不在畫面時，目標留在原處淡出
-  A.tg.forEach((t, i) => {
-    const r = Math.max(16 * (W / 400), t.r * 0.3), since = now - (A.gone[i] || 0);
-    const sc = since < 500 ? 0 : since < 900 ? (since - 500) / 400 : 1;
-    if (sc <= 0) return;
-    const bob = RM ? 0 : Math.sin(now / 400 + i) * r * .08;
-    let glow = prog;
-    if (sess.ex.id === 'march' && A.kneeY) glow = (A.kneeY[i] <= A.kneeY[1 - i] ? prog : 0);
-    ctx.globalAlpha = lm ? 1 : 0.4;
-    drawOrange(t.x, t.y + bob, r, sess.counting ? glow : 0, gold, sc);
-    ctx.globalAlpha = 1;
+  const upP = upPos();
+  sess.players.forEach((pl, n) => {
+    const lm = got[n], A = pl.ar, col = group ? PCOL[pl.i] : '#ffffff', prog = pl.st ? pl.st.progress : 0, gold = prog >= upP;
+    if (lm) {
+      const P = i => { const q = lm[i]; let x = dx + q.x * dw; if (mir) x = W - x; return { x, y: dy + q.y * dh, v: (q.visibility ?? 1) > 0.5 }; };
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, W / (group ? 220 : 160)); ctx.strokeStyle = group ? col : 'rgba(255,255,255,.55)';
+      ctx.globalAlpha = group ? .75 : 1;
+      for (const [a, b] of BONES) { const pa = P(a), pb = P(b); if (pa.v && pb.v) { ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); } }
+      ctx.globalAlpha = 1;
+      for (const i of KEY[sess.ex.id]) { const q = P(i); if (!q.v) continue;
+        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(10, W / (group ? 70 : 50)), 0, Math.PI * 2);
+        ctx.fillStyle = gold ? 'rgba(255,211,79,.95)' : group ? col : 'rgba(255,255,255,.9)'; ctx.fill(); }
+      const B = bodyFrame(P);
+      if (B) {
+        const tg = arTargets(P, B);
+        if (tg.length !== A.tg.length) A.tg = tg.map(t => ({ ...t }));
+        else A.tg.forEach((t, i) => { t.x += (tg[i].x - t.x) * .3; t.y += (tg[i].y - t.y) * .3; t.r += (tg[i].r - t.r) * .3; });
+        A.kneeY = [P(25).y, P(26).y];
+        if (group) { // 胸口的號碼牌
+          const r = Math.max(18 * (W / 600), B.sw * .32);
+          ctx.beginPath(); ctx.arc(B.mx, B.cy, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = r * .14; ctx.strokeStyle = '#fff'; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(r * .95)}px "Noto Sans TC",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(pl.count), B.mx, B.cy + r * .05);
+          ctx.font = `900 ${Math.round(r * .5)}px "Noto Sans TC",sans-serif`; ctx.fillText(PNAME[pl.i], B.mx, B.cy - r * 1.45);
+        }
+      }
+    }
+    A.tg.forEach((t, i) => {
+      const r = Math.max(16 * (W / 400) / (group ? 1.6 : 1), t.r * 0.3), since = now - (A.gone[i] || 0);
+      const sc = since < 500 ? 0 : since < 900 ? (since - 500) / 400 : 1;
+      if (sc <= 0) return;
+      const bob = RM ? 0 : Math.sin(now / 400 + i + n) * r * .08;
+      let glow = prog;
+      if (sess.ex.id === 'march' && A.kneeY) glow = A.kneeY[i] <= A.kneeY[1 - i] ? prog : 0;
+      ctx.globalAlpha = lm ? 1 : 0.35;
+      drawOrange(t.x, t.y + bob, r, sess.counting ? glow : 0, gold, sc, col);
+      ctx.globalAlpha = 1;
+    });
   });
-  // 摘到時的碎花
-  const dt = Math.min(.05, (now - (A.lastT || now)) / 1000); A.lastT = now;
-  A.parts = A.parts.filter(q => (q.life -= dt * 1.4) > 0);
-  for (const q of A.parts) {
+  const dt = Math.min(.05, (now - (sess.lastT || now)) / 1000); sess.lastT = now;
+  sess.parts = sess.parts.filter(q => (q.life -= dt * 1.4) > 0);
+  for (const q of sess.parts) {
     q.vy += 1800 * (W / 800) * dt; q.x += q.vx * dt; q.y += q.vy * dt;
     ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, q.s, 0, Math.PI * 2); ctx.fill();
   }
@@ -722,14 +807,17 @@ function loop() {
     if (!sess || sess.stopped) return;
     if (vid.readyState >= 2 && vid.currentTime !== sess.lastVT) {
       sess.lastVT = vid.currentTime;
-      let lm = null;
-      if (LM) { try { const r = LM.detectForVideo(vid, performance.now()); lm = r.landmarks && r.landmarks[0] || null; } catch (e) { console.warn(e); } }
+      let poses = [];
+      if (LM) { try { const r = LM.detectForVideo(vid, performance.now()); poses = r.landmarks || []; } catch (e) { console.warn(e); } }
+      sess.seenN = poses.length;
+      const got = assign(poses, performance.now());
       if (sess.counting) {
-        const t = sess.mode === 'live' ? (performance.now() - sess.t0) / 1000 : vid.currentTime;
-        onState(sess.counter.update(lm, t, vid.videoWidth / vid.videoHeight || 1), t);
+        const t = sess.mode === 'live' ? (performance.now() - sess.t0) / 1000 : vid.currentTime, ar = vid.videoWidth / vid.videoHeight || 1;
+        sess.players.forEach((p, k) => onState(p, p.counter.update(got[k], t, ar)));
+        tickUI(t);
       }
-      draw(lm);
-      if (window.__ldd) window.__ldd.frames = (window.__ldd.frames || 0) + 1, window.__ldd.lm = !!lm;
+      draw(got);
+      if (window.__ldd) window.__ldd.frames = (window.__ldd.frames || 0) + 1, window.__ldd.lm = poses.length;
     }
     loop();
   };
@@ -737,32 +825,43 @@ function loop() {
   else requestAnimationFrame(go);
 }
 
-function onState(st, t) {
-  sess.st = st;
-  const R = RULES[sess.ex.id], upP = (R.up - R.lo) / (R.hi - R.lo);
-  $('mFill').style.height = `${Math.round(st.progress * 100)}%`;
-  $('meter').classList.toggle('full', st.progress >= upP);
-  const cue = st.cue || (st.count === 0 ? AR_GAME[sess.ex.id] : '');
+function onState(p, st) {
+  p.st = st;
+  if (!st.rep) return;
+  p.count = st.count;
+  const team = teamCount();
+  $('cNum').textContent = team;
+  const c = $('cnt'); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit');
+  const plus = document.createElement('div'); plus.className = 'plus'; plus.textContent = '+1';
+  if (sess.n > 1) plus.style.color = PCOL[p.i];
+  $('stage').appendChild(plus); setTimeout(() => plus.remove(), 950);
+  arPick(p); setTimeout(() => { if (sess) { renderTree(); renderPlayers(); } }, 650); ding(false, p.i);
+  if (team === sess.target && !sess.celebrated) { sess.celebrated = true; say(sess.n > 1 ? `全隊摘到${team}顆，達成目標，太棒了！` : `${team}，達成目標，太棒了！`); confetti(); }
+  else if (sess.n === 1) say(String(team));
+  else if (team % 10 === 0) say(`大家一起摘了${team}顆！`);
+}
+
+function tickUI(t) {
+  const P = sess.players, prog = Math.max(0, ...P.map(p => (p.st ? p.st.progress : 0)));
+  $('mFill').style.height = `${Math.round(prog * 100)}%`;
+  $('meter').classList.toggle('full', prog >= upPos());
+  let cue;
+  if (sess.n === 1) { const st = P[0].st || {}; cue = st.cue || (!st.count ? AR_GAME[sess.ex.id] : ''); }
+  else {
+    const lost = P.filter(p => p.st && !p.st.visible && p.st.cue);
+    cue = lost.length ? `${lost.map(p => PNAME[p.i]).join('、')}請回到畫面裡` : teamCount() === 0 ? AR_GAME[sess.ex.id] : '';
+  }
   if ($('cue').textContent !== cue) $('cue').textContent = cue;
   $('pClock').textContent = mmss(t);
-  $('sAct').textContent = mmss(st.active);
-  $('sKcal').textContent = kcal(sess.ex.met, sess.kg, st.active).toFixed(1);
-  if (st.rep) {
-    sess.count = st.count;
-    $('cNum').textContent = st.count;
-    const c = $('cnt'); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit');
-    const p = document.createElement('div'); p.className = 'plus'; p.textContent = '+1'; $('stage').appendChild(p); setTimeout(() => p.remove(), 950);
-    arPick(st); setTimeout(renderTree, 650); ding(false);
-    if (st.count === sess.target && !sess.celebrated) { sess.celebrated = true; say(`${st.count}，達成目標，太棒了！`); confetti(); }
-    else say(String(st.count));
-  }
+  $('sAct').textContent = mmss(Math.max(0, ...P.map(pActive)));
+  $('sKcal').textContent = P.reduce((s, p) => s + kcal(sess.ex.met, sess.kg, pActive(p)), 0).toFixed(1);
 }
 
 function confetti() {
-  const cols = ['#ff8a1c', '#ffd34f', '#7be38f', '#ffffff'];
-  for (let i = 0; i < 36; i++) {
+  const cols = ['#ff8a1c', '#ffd34f', '#7be38f', '#ffffff', '#3fa9f5', '#ff5fa2'];
+  for (let i = 0; i < 40; i++) {
     const d = document.createElement('div'); d.className = 'confetti';
-    d.style.left = `${Math.random() * 100}vw`; d.style.background = cols[i % 4]; d.style.animationDelay = `${Math.random() * .8}s`;
+    d.style.left = `${Math.random() * 100}vw`; d.style.background = cols[i % cols.length]; d.style.animationDelay = `${Math.random() * .8}s`;
     document.body.appendChild(d); setTimeout(() => d.remove(), 3600);
   }
 }
@@ -782,20 +881,24 @@ function cleanup() {
 
 function finish() {
   if (!sess || sess.stopped) return;
-  const st = sess.st || { count: 0, active: 0 }, ex = sess.ex, reps = st.count, sec = st.active, kc = kcal(ex.met, sess.kg, sec);
+  const ex = sess.ex, P = [...sess.players].sort((a, b) => a.i - b.i), group = sess.n > 1;
+  const reps = teamCount(), sec = Math.max(0, ...P.map(pActive)), kc = P.reduce((s, p) => s + kcal(ex.met, sess.kg, pActive(p)), 0);
   cleanup();
   if (reps > 0) {
     const all = store.get('ldd-history-v1', []);
-    all.push({ d: today(), ts: Date.now(), ex: ex.id, reps, kcal: +kc.toFixed(2), sec: Math.round(sec) });
+    all.push({ d: today(), ts: Date.now(), ex: ex.id, reps, kcal: +kc.toFixed(2), sec: Math.round(sec), n: sess.n });
     store.set('ldd-history-v1', all.slice(-200));
   }
-  const n = stars(reps, sess.target);
-  $('rTitle').textContent = reps === 0 ? '沒關係，再試一次' : n === 3 ? '達成目標！' : '做得真好！';
-  $('rStars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? 'on' : ''}"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="${i < n ? '#ffd34f' : 'none'}" stroke="${i < n ? '#ffd34f' : 'rgba(255,255,255,.5)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('');
+  const s3 = stars(reps, sess.target);
+  $('rTitle').textContent = reps === 0 ? '沒關係，再試一次' : group ? (s3 === 3 ? '全隊達成目標！' : '大家做得真好！') : s3 === 3 ? '達成目標！' : '做得真好！';
+  $('rStars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < s3 ? 'on' : ''}"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="${i < s3 ? '#ffd34f' : 'none'}" stroke="${i < s3 ? '#ffd34f' : 'rgba(255,255,255,.5)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('');
   $('rReps').textContent = reps; $('rKcal').textContent = kc.toFixed(1); $('rTime').textContent = mmss(sec); $('rOrg').textContent = reps;
-  $('rNote').textContent = reps === 0 ? '提醒：請讓身體在畫面裡，動作做大一點、慢一點。' : `${ex.name}以 MET60+ ${ex.met} 估算，體重 ${sess.kg} 公斤；只算持續在動的時間。`;
+  const best = Math.max(1, ...P.map(p => p.count));
+  $('rPlayers').innerHTML = group ? P.map(p => `<div><i style="background:${PCOL[p.i]}"></i><span>${PNAME[p.i]}</span><u><s style="width:${Math.round(p.count / best * 100)}%;background:${PCOL[p.i]}"></s></u><b>${p.count} 下</b><small>${kcal(ex.met, sess.kg, pActive(p)).toFixed(1)} 大卡</small></div>`).join('') : '';
+  $('rNote').textContent = reps === 0 ? '提醒：請讓身體在畫面裡，動作做大一點、慢一點。'
+    : `${ex.name}以 MET60+ ${ex.met} 估算，${group ? `每人以 ${sess.kg} 公斤計` : `體重 ${sess.kg} 公斤`}；只算持續在動的時間。`;
   show('result');
-  if (reps > 0) say(`做了${reps}下，大約${kc.toFixed(0) === '0' ? '不到一' : kc.toFixed(0)}大卡`);
+  if (reps > 0) say(group ? `大家一共摘了${reps}顆柑橘` : `做了${reps}下，大約${kc.toFixed(0) === '0' ? '不到一' : kc.toFixed(0)}大卡`);
   renderLog();
 }
 
