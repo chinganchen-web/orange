@@ -447,7 +447,14 @@ const inFrame = (() => { try { return window.self !== window.top; } catch { retu
 const fp = document.permissionsPolicy || document.featurePolicy;
 const LIVE = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext && (!inFrame || !!(fp && fp.allowsFeature && fp.allowsFeature('camera')));
 $('goLive').hidden = !LIVE; $('goRec').hidden = LIVE; $('goRec2').hidden = !LIVE;
-$('goNote').textContent = LIVE ? '手機立在 2–3 步外，跟胸口差不多高。' : '這個頁面不能直接開相機：先錄一段運動影片，畫面會一邊播放一邊數次數。放到自己的網站上就能即時計算。';
+const SITE = 'https://chinganchen-web.github.io/orange/';
+// LINE、Facebook、Instagram 等 App 內建瀏覽器常常不給網頁用相機
+const IN_APP = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+if (!inFrame && /\bLine\//i.test(navigator.userAgent) && !/openExternalBrowser/.test(location.search)) location.replace(`${location.pathname}?openExternalBrowser=1${location.hash}`);
+if (LIVE && !IN_APP) $('goNote').textContent = '手機立在 2–3 步外，跟胸口差不多高。';
+else if (inFrame) $('goNote').innerHTML = `這個預覽頁不能開相機（在電腦上按「錄一段」只會跳出選檔案）。要即時用鏡頭玩，請用手機的 Safari 或 Chrome 打開：<a href="${SITE}">${SITE}</a>`;
+else if (IN_APP) $('goNote').innerHTML = `你現在用的是 LINE／Facebook 等 App 裡的瀏覽器，通常開不了相機。請點右上角「⋯」選「用預設瀏覽器開啟」，或把網址貼到 Safari／Chrome：<a href="${SITE}">${SITE}</a>`;
+else $('goNote').textContent = !window.isSecureContext ? '網址要是 https:// 開頭才能開相機。' : '這個瀏覽器不支援開相機，請改用手機的 Safari 或 Chrome。';
 
 // ---------- 今日紀錄 ----------
 const EXNAME = Object.fromEntries(EXERCISES.map(e => [e.id, e.name]));
@@ -559,7 +566,9 @@ async function start(source) {
   overlay('');
   try {
     if (sess.mode === 'live') {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, width: { ideal: 960 }, height: { ideal: 720 } } });
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, width: { ideal: 960 }, height: { ideal: 720 } } }); }
+      catch (e) { if (!/Overconstrained|NotFound/.test(e.name)) throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }
       if (sess.stopped) { stream.getTracks().forEach(t => t.stop()); return; }
       sess.stream = stream; vid.srcObject = stream; vid.muted = true;
       await vid.play();
@@ -577,7 +586,12 @@ async function start(source) {
     }
   } catch (e) {
     console.error(e);
-    const msg = sess.mode === 'live' ? '開不了相機。請在瀏覽器允許使用相機，或改用「錄影後計算」。' : '這段影片播放不了，請換一段影片再試。';
+    const n = e && e.name || '';
+    const msg = sess.mode !== 'live' ? '這段影片播放不了，請換一段影片再試。'
+      : /NotAllowed|Security/.test(n) ? '相機權限被擋住了。請在網址列左邊的鎖頭或「aA」裡把「相機」改成允許，再重新整理這個頁面。iPhone 也可以到「設定 → Safari → 相機」改成允許。'
+      : /NotFound|Overconstrained/.test(n) ? '找不到相機。這台裝置可能沒有相機，請改用手機打開。'
+      : /NotReadable|Abort/.test(n) ? '相機正在被別的程式使用（例如視訊通話或相機 App），請先關掉再試一次。'
+      : `開不了相機（${n || '未知原因'}）。請改用手機的 Safari 或 Chrome 打開，或用「錄影後計算」。`;
     overlay(`<p>${msg}</p><button class="btn" type="button" data-act="home">回首頁</button>`);
   }
 }
