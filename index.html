@@ -208,6 +208,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <h3>大卡怎麼算</h3>
     <p>大卡＝MET60+ × 2.7 × 體重（公斤）× 運動分鐘 ÷ 200。MET60+ 取自 2024 年高齡者身體活動代謝當量表（<a href="https://pacompendium.com/older-adult-compendium/">Older Adult Compendium</a>），以最接近的項目估算：<span id="metList"></span>。只計算持續在做動作的時間，數字是估算值，不是醫療量測。</p>
     <h3>換算成食物</h3>
+    <p id="appV" style="margin-top:18px;color:#9fc2a8"></p>
     <p>依衛福部國健署「食物代換表」：水果一份 60 大卡（柑橘 1 個、葡萄 13 顆、小番茄約 22 顆），全穀雜糧一份 70 大卡（白吐司薄片 1 片、小蘇打餅乾 3 片、白飯 1/4 碗）。換算只是讓運動量好懂，不是建議吃多少。</p>
   </div>
 </section>
@@ -359,7 +360,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js';
+import { EXERCISES, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261221-2300';
+const APP_V = '20261221-2300';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -1275,6 +1277,11 @@ function boot(d) {
   renderSettings(); renderLog(); renderJourney();
   loadModel().catch(() => {});
 }
+// 有新版本就自動換成新版（GitHub Pages 會讓瀏覽器暫存舊頁 10 分鐘）
+if (!inFrame) fetch('version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (j && j.v && j.v !== APP_V && !new URLSearchParams(location.search).has('v')) location.replace(`${location.pathname}?v=${j.v}${location.hash}`);
+}).catch(() => {});
+$('appV').textContent = `版本 ${APP_V.slice(0, 4)}/${APP_V.slice(4, 6)}/${APP_V.slice(6, 8)} ${APP_V.slice(9, 11)}:${APP_V.slice(11, 13)}`;
 window.claude?.hot?.snapshot?.(() => ({ ...S }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
 }
