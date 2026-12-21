@@ -1,4 +1,6 @@
-# 樂齡動一動｜AR 柑橘果園
+# 友伴做伙 樂齡動一動｜AR 柑橘果園
+
+擁有者：**台灣台青柑譜共好協會**（© 2026 版權所有）
 
 給長輩用的 AR 實境互動運動遊戲。手機鏡頭畫面裡會出現跟著身體位置移動的柑橘，長輩舉手、展翅、從椅子站起來或抬膝踏步，就能把柑橘摘進果籃。畫面會自動數次數，並估算消耗的大卡。
 
@@ -41,7 +43,9 @@
 
 影像辨識全部在手機上進行，影片與畫面不會上傳。MediaPipe 原本每 60 秒會把使用統計（效能與次數，不含影像）傳給 Google；本版已在 `vision_bundle.js` 關閉這項回傳（檔案開頭有註記）。運動紀錄只存在該支手機的瀏覽器裡。
 
-## 第三方元件
+## 第三方元件與授權
+
+- 本程式（index.html、logic.js 與人物、介面設計）版權屬台灣台青柑譜共好協會。人物造型參考協會繪本的爺爺、奶奶。
 
 - MediaPipe Tasks Vision 1.5.0，Apache License 2.0（`LICENSE-mediapipe.txt`、`NOTICE-mediapipe.txt`）。`vision_bundle.js` 已修改：關閉使用統計回傳，其餘未改動。
 - 姿勢模型 pose_landmarker_lite（Google BlazePose），取自 npm 套件 @yosefsabag/mediapipe-pose 0.5.3 內附的檔案，內容為 Google 的 BlazePose 偵測器與 GHUM lite 關鍵點模型。

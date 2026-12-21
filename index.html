@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>樂齡動一動</title>
+<title>友伴做伙 樂齡動一動</title>
+<meta name="author" content="台灣台青柑譜共好協會">
 <link rel="icon" href="data:,">
 <meta name="claude:search" content="給長輩用的 AR 實境互動運動遊戲。手機鏡頭畫面裡出現跟著身體位置走的柑橘，做舉手、展翅、椅子坐站或原地踏步就能摘下來，畫面自動數次數並放進果籃。最多四人可以同時入鏡一起玩，各自有顏色和次數，合力裝滿全隊果籃。依體重與運動時間估算消耗的大卡，換算成差不多幾顆葡萄或幾片吐司，並記錄當天的運動量。類似體感遊戲或擴增實境健身遊戲。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +33,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <style>
 .hero{background:var(--leaf);color:#fff;padding:22px 0 0;overflow:hidden}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:end}
-.hero h1{font-size:clamp(40px,8vw,64px);letter-spacing:.02em}
+.hero h1{font-size:clamp(40px,8vw,64px)}
+.hero h1 small{display:block;font-size:.45em;color:var(--sun);margin-bottom:6px}
 .hero p{font-size:21px;margin:12px 0 16px;color:#e4f1e7;max-width:24em}
 .hero svg{width:100%;height:auto;display:block;max-height:46vh}
 #status{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);border-radius:999px;padding:8px 18px;font-size:17px;margin-bottom:20px}
@@ -43,11 +45,11 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <section class="hero">
   <div class="wrap">
     <div>
-      <h1>樂齡動一動</h1>
+      <h1><small>友伴做伙</small>樂齡動一動</h1>
       <p>AR 實境互動運動遊戲：鏡頭畫面裡會長出柑橘，舉手、站起來、抬膝蓋就能摘下來。畫面自動數次數、算大卡，最多 4 人可以一起玩，還有打柑橘、搖果樹小遊戲和苗栗果園之旅。</p>
       <div id="status" role="status"><i></i><span id="statusText">動作辨識準備中…</span></div>
     </div>
-    <svg id="heroArt" viewBox="0 0 320 230" aria-hidden="true"></svg>
+    <svg id="heroArt" viewBox="0 0 330 240" aria-hidden="true"></svg>
   </div>
 </section>
 
@@ -88,7 +90,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="wrap">
     <div class="how">
       <h3 id="howT">跟著這樣做</h3>
-      <div class="howfig"><svg id="howFig" viewBox="0 0 120 140" aria-hidden="true"></svg><p id="howSay" aria-hidden="true"></p></div>
+      <div class="howfig"><svg id="howFig" viewBox="0 -12 120 152" aria-hidden="true"></svg><p id="howSay" aria-hidden="true"></p></div>
       <div><ol id="howSteps"></ol><p class="warn" id="howTip"></p></div>
     </div>
   </div>
@@ -208,7 +210,10 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <h3>大卡怎麼算</h3>
     <p>大卡＝MET60+ × 2.7 × 體重（公斤）× 運動分鐘 ÷ 200。MET60+ 取自 2024 年高齡者身體活動代謝當量表（<a href="https://pacompendium.com/older-adult-compendium/">Older Adult Compendium</a>），以最接近的項目估算：<span id="metList"></span>。只計算持續在做動作的時間，數字是估算值，不是醫療量測。</p>
     <h3>換算成食物</h3>
-    <p id="appV" style="margin-top:18px;color:#9fc2a8"></p>
+    <h3>關於</h3>
+    <p>© 2026 台灣台青柑譜共好協會　版權所有</p>
+    <p>姿勢辨識使用 Google MediaPipe（Apache 2.0 授權），人物造型參考協會繪本的爺爺、奶奶。</p>
+    <p id="appV" style="color:#9fc2a8"></p>
     <p>依衛福部國健署「食物代換表」：水果一份 60 大卡（柑橘 1 個、葡萄 13 顆、小番茄約 22 顆），全穀雜糧一份 70 大卡（白吐司薄片 1 片、小蘇打餅乾 3 片、白飯 1/4 碗）。換算只是讓運動量好懂，不是建議吃多少。</p>
   </div>
 </section>
@@ -257,7 +262,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <canvas id="cv"></canvas>
   <div class="cnt" id="cnt"><b id="cNum">0</b><span id="cOf">/ 10 下</span></div>
   <div class="meter" id="meter" aria-hidden="true"><i id="mFill"></i><u id="mMark"></u></div>
-  <div class="demo" aria-hidden="true"><small>跟我做</small><svg id="dFig" viewBox="0 0 120 140"></svg><p id="dSay"></p></div>
+  <div class="demo" aria-hidden="true"><small>跟我做</small><svg id="dFig" viewBox="0 -12 120 152"></svg><p id="dSay"></p></div>
   <div class="cue" id="cue" aria-live="polite"></div>
   <div class="ovl" id="ovl" hidden></div>
 </div>
@@ -344,7 +349,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <div class="res">
   <h2 id="rTitle">做得真好！</h2>
   <div class="stars" id="rStars"></div>
-  <div class="rcard" id="rCardBox" hidden><img id="rCard" alt="今日果園大合照"><div class="cacts"><button class="btn" id="rShare" type="button">分享</button><a class="btn ghost" id="rSave" download="樂齡動一動大合照.jpg">存成圖片</a></div><small id="rCardNote"></small></div>
+  <div class="rcard" id="rCardBox" hidden><img id="rCard" alt="今日果園大合照"><div class="cacts"><button class="btn" id="rShare" type="button">分享</button><a class="btn ghost" id="rSave" download="友伴做伙樂齡動一動大合照.jpg">存成圖片</a></div><small id="rCardNote"></small></div>
   <div class="grid4">
     <div><b id="rReps">0</b>下</div>
     <div><b id="rKcal">0</b>大卡</div>
@@ -360,8 +365,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261221-2300';
-const APP_V = '20261221-2300';
+import { EXERCISES, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261221-2320';
+const APP_V = '20261221-2320';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -373,27 +378,79 @@ const store = {
 };
 
 // ---------- 插畫：長輩人偶與柑橘樹 ----------
-const C = { skin: '#f4c7a1', hair: '#dcdcdc', shirt: '#ffd34f', pants: '#3b4a63', chair: '#b06d3b' };
+const C = { skin: '#f8cfae', hair: '#e4e4e4', shirt: '#ffd34f', pants: '#4a5a78', chair: '#b06d3b' };
 const pts = a => a.map(p => p.join(',')).join(' ');
-function person(p, side) {
+// 人物：依協會繪本的爺爺、奶奶造型（Q 版大頭、深咖啡粗外框、閉眼笑）
+const OUT = '#4a2f2a';
+const LOOK = {
+  ama: { skin: '#f6ddd2', shirt: '#8a4f6e', pants: '#5a2d4f', shoe: '#6b5a55', hair: '#a3a6aa' },
+  agong: { skin: '#d9a593', shirt: '#7a9e6a', pants: '#1f4560', shoe: '#1d2a44', hair: '#9a9da1' },
+};
+const WHO = { arms: 'ama', wings: 'agong', stand: 'agong', march: 'ama', sway: 'ama', reach: 'agong' };
+const ln = (pp, w, col) => `<polyline points="${pp}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+// 一團圓形先畫外框再補色，合成一朵有外框的「雲」（捲髮用）
+const cloud = (cs, fill, w = 2.4) => cs.map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${OUT}" stroke-width="${w}"/>`).join('') + cs.map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"/>`).join('');
+const ring = (hx, hy, rad, degs, r, dx = 0) => degs.map(d => [hx + dx + Math.cos(d * Math.PI / 180) * rad, hy + Math.sin(d * Math.PI / 180) * rad, r]);
+function head([hx, hy], side, who) {
+  const L = LOOK[who], R = 16;
   let s = '';
-  if (p.chair === 'front') s += `<g fill="${C.chair}"><rect x="40" y="46" width="40" height="40" rx="5"/><rect x="36" y="84" width="48" height="8" rx="3"/><rect x="39" y="90" width="6" height="38" rx="2"/><rect x="75" y="90" width="6" height="38" rx="2"/></g>`;
-  if (p.chair === 'side') s += `<g fill="${C.chair}"><rect x="28" y="54" width="6" height="74" rx="2"/><rect x="28" y="94" width="40" height="7" rx="3"/><rect x="61" y="99" width="6" height="29" rx="2"/></g>`;
-  for (const l of p.legs) s += `<polyline points="${pts(l)}" fill="none" stroke="${C.pants}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
-  for (const l of p.legs) s += `<ellipse cx="${l[2][0] + (side ? 4 : 0)}" cy="${l[2][1] + 2}" rx="${side ? 9 : 7}" ry="4" fill="#2a2f3a"/>`;
-  s += `<line x1="${p.neck[0]}" y1="${p.neck[1]}" x2="${p.hip[0]}" y2="${p.hip[1]}" stroke="${C.shirt}" stroke-width="24" stroke-linecap="round"/>`;
-  for (const a of p.arms) s += `<polyline points="${pts(a)}" fill="none" stroke="${C.shirt}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${a[2][0]}" cy="${a[2][1]}" r="5" fill="${C.skin}"/>`;
-  const [hx, hy] = p.head;
-  s += `<circle cx="${hx}" cy="${hy}" r="12" fill="${C.skin}"/><path d="M${hx - 12.5},${hy + 1} A12.5,12.5 0 0 1 ${hx + 12.5},${hy + 1} Q${hx},${hy - 6} ${hx - 12.5},${hy + 1}Z" fill="${C.hair}" stroke="#b9b9b9" stroke-width="1"/><circle cx="${hx}" cy="${hy - 13}" r="5" fill="${C.hair}" stroke="#b9b9b9" stroke-width="1"/>`;
-  s += side ? `<circle cx="${hx + 6}" cy="${hy + 2}" r="1.6" fill="#333"/><path d="M${hx + 4},${hy + 7} q3,2 6,0" stroke="#333" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
-    : `<circle cx="${hx - 4}" cy="${hy + 2}" r="1.6" fill="#333"/><circle cx="${hx + 4}" cy="${hy + 2}" r="1.6" fill="#333"/><path d="M${hx - 4},${hy + 6} q4,3 8,0" stroke="#333" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  if (who === 'ama') {
+    s += cloud(ring(hx, hy - 1, 17, side ? [100, 125, 150, 175, 200, 225, 250, 275, 300, 330] : [150, 172, 195, 218, 241, 264, 287, 310, 333, 356, 18, 38], 8, side ? -3 : 0), L.hair);
+  } else {
+    if (!side) s += [-1, 1].map(d => `<circle cx="${hx + d * R}" cy="${hy + 2}" r="4.6" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`).join('');
+    else s += `<circle cx="${hx - 3}" cy="${hy + 2}" r="4.6" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`;
+    s += (side ? [-1] : [-1, 1]).map(d => `<ellipse cx="${hx + d * (R - 2) - (side ? 3 : 0)}" cy="${hy - 4}" rx="3.6" ry="6.5" fill="${L.hair}" stroke="${OUT}" stroke-width="1.8"/>`).join('');
+  }
+  s += `<circle cx="${hx}" cy="${hy}" r="${R}" fill="${L.skin}" stroke="${OUT}" stroke-width="2.3"/>`;
+  if (who === 'ama') {
+    s += cloud(ring(hx, hy, 14.5, side ? [205, 228, 252, 276] : [205, 228, 252, 276, 300, 324], 5.6, side ? -2 : 0), L.hair, 2);
+    s += `<path d="M${hx - 9},${hy - 17} q4,-3 7,0 M${hx + 5},${hy - 19} q3,-2 6,1" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".85"/>`;
+  } else {
+    s += `<path d="M${hx - 9},${hy - 8} q2,-5 8,-6.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".9"/>`;
+  }
+  const eye = (x, y) => `<path d="M${x - 3.2},${y} q3.2,-2.6 6.4,0" stroke="${OUT}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  const wr = (x, y, d) => `<path d="M${x + d * 4.4},${y - .6} l${d * 1.8},-.7 M${x + d * 4.4},${y + .9} l${d * 1.8},.5" stroke="${OUT}" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".7"/>`;
+  if (side) {
+    s += eye(hx + 7, hy + 1) + wr(hx + 7, hy + 1, -1);
+    s += `<path d="M${hx + R - 1},${hy + 2} q3,1.5 .5,4" stroke="${OUT}" stroke-width="1.6" fill="${L.skin}" stroke-linecap="round"/>`;
+    s += `<circle cx="${hx + 5}" cy="${hy + 6.5}" r="2.8" fill="#e89a8f" opacity=".45"/><path d="M${hx + 6},${hy + 9} q3,2.2 6,-.4" stroke="${OUT}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  } else {
+    if (who === 'agong') s += `<path d="M${hx - 8},${hy - 3.5} l3.5,-.8 M${hx + 4.5},${hy - 4.3} l3.5,.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
+    s += eye(hx - 5.5, hy + 1) + eye(hx + 5.5, hy + 1) + wr(hx - 5.5, hy + 1, -1) + wr(hx + 5.5, hy + 1, 1);
+    s += `<path d="M${hx - .8},${hy + 3} q3,1.2 .8,3.6" stroke="${OUT}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+    s += `<circle cx="${hx - 9}" cy="${hy + 6}" r="2.8" fill="#e89a8f" opacity=".45"/><circle cx="${hx + 9}" cy="${hy + 6}" r="2.8" fill="#e89a8f" opacity=".45"/>`;
+    s += `<path d="M${hx - 4},${hy + 8.2} q4,3.2 8,0" stroke="${OUT}" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M${hx - 6.6},${hy + 7} q-.9,1.5 .2,2.8 M${hx + 6.6},${hy + 7} q.9,1.5 -.2,2.8" stroke="${OUT}" stroke-width=".9" fill="none" opacity=".6"/>`;
+  }
   return s;
+}
+function person(p, side, who = 'ama') {
+  const L = LOOK[who] || LOOK.ama;
+  let s = '';
+  if (p.chair === 'front') s += `<g fill="${C.chair}" stroke="${OUT}" stroke-width="1.6"><rect x="40" y="46" width="40" height="40" rx="7"/><rect x="39" y="90" width="6" height="38" rx="3"/><rect x="75" y="90" width="6" height="38" rx="3"/><rect x="36" y="84" width="48" height="8" rx="4"/></g>`;
+  if (p.chair === 'side') s += `<g fill="${C.chair}" stroke="${OUT}" stroke-width="1.6"><rect x="28" y="54" width="6" height="74" rx="3"/><rect x="61" y="99" width="6" height="29" rx="3"/><rect x="28" y="94" width="40" height="7" rx="3.5"/></g>`;
+  for (const l of p.legs) s += ln(pts(l), 15.5, OUT);
+  for (const l of p.legs) s += ln(pts(l), 11.5, L.pants);
+  for (const l of p.legs) { const cx = l[2][0] + (side ? 4 : 0), cy = l[2][1] + 2;
+    s += `<ellipse cx="${cx}" cy="${cy}" rx="${side ? 9.5 : 8}" ry="5" fill="${L.shoe}" stroke="${OUT}" stroke-width="2"/><ellipse cx="${cx - 2.5}" cy="${cy - 1.6}" rx="2.2" ry=".9" fill="#fff" opacity=".7"/>`; }
+  const [nx, ny] = p.neck, [ix, iy] = p.hip, body = `${nx},${ny + 3} ${ix},${iy}`;
+  s += ln(body, 32, OUT) + ln(body, 28, L.shirt);
+  const at = k => [nx + (ix - nx) * k, ny + 3 + (iy - ny - 3) * k];
+  if (who === 'agong') {
+    s += `<path d="M${nx - 6.5},${ny + 1} L${nx},${ny + 7} L${nx + 6.5},${ny + 1}" fill="${L.shirt}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    s += [.42, .7].map(k => { const [x, y] = at(k); return `<circle cx="${x}" cy="${y}" r="1.4" fill="#4f7a45"/>`; }).join('');
+  } else {
+    s += `<path d="M${nx - 5},${ny + 1.5} q5,5 10,0" fill="${L.skin}" stroke="${OUT}" stroke-width="1.4"/>`;
+    const [x, y] = at(.5); s += `<path d="M${x - 5},${y - 6} q2,5 0,10" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55"/>`;
+  }
+  for (const a of p.arms) s += ln(pts(a), 13.5, OUT) + ln(pts(a), 10, L.shirt);
+  for (const a of p.arms) s += `<circle cx="${a[2][0]}" cy="${a[2][1]}" r="5.4" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`;
+  return s + head(p.head, side, who);
 }
 const seatF = { chair: 'front', head: [60, 24], neck: [60, 40], hip: [60, 80], legs: [[[53, 82], [50, 98], [50, 125]], [[67, 82], [70, 98], [70, 125]]] };
 const standF = { head: [60, 20], neck: [60, 36], hip: [60, 76], legs: [[[53, 76], [52, 101], [52, 126]], [[67, 76], [68, 101], [68, 126]]] };
 const armsDown = [[[49, 44], [42, 62], [43, 78]], [[71, 44], [78, 62], [77, 78]]];
 const POSES = {
-  arms: [{ ...seatF, arms: armsDown }, { ...seatF, arms: [[[49, 44], [44, 25], [46, 7]], [[71, 44], [76, 25], [74, 7]]] }],
+  arms: [{ ...seatF, arms: armsDown }, { ...seatF, arms: [[[49, 44], [35, 30], [28, 10]], [[71, 44], [85, 30], [92, 10]]] }],
   wings: [{ ...seatF, arms: armsDown }, { ...seatF, arms: [[[49, 44], [32, 43], [15, 40]], [[71, 44], [88, 43], [105, 40]]] }],
   stand: [
     { chair: 'side', side: 1, head: [54, 46], neck: [55, 60], hip: [48, 92], legs: [[[48, 92], [76, 92], [77, 124]], [[50, 92], [79, 94], [80, 125]]], arms: [[[55, 64], [66, 76], [80, 74]]] },
@@ -440,7 +497,7 @@ function demoTick(ts) {
       if (RM && d.key === id) continue;
       d.key = id;
       const { pose, say } = demoAt(id, RM ? GUIDE[id].dur[0] : ts / 1000);
-      d.svg.innerHTML = person(pose, pose.side);
+      d.svg.innerHTML = person(pose, pose.side, WHO[id]);
       if (d.cap.textContent !== say) d.cap.textContent = RM ? GUIDE[id].say.join('，') : say;
     }
   }
@@ -456,7 +513,7 @@ GUIDE.sway = { seq: POSES.sway, dur: [1.8, 1.8], say: ['往左傾，頭碰柑橘
   steps: ['坐穩，雙手扶在大腿或椅子上', '身體慢慢往一邊傾，頭去碰那邊的柑橘', '回到中間，再往另一邊傾'], tip: '動作慢慢來，覺得頭暈就停下來休息。' };
 GUIDE.reach = { seq: POSES.reach, dur: [1.4, 1.4], say: ['伸手摘左邊', '伸手摘右邊'],
   steps: ['坐穩或站穩，兩邊留出伸手的空間', '看到柑橘冒出來，伸手去碰它', '左右上下都會出現，一分鐘內摘越多越好'], tip: '不用急，一直碰不到的柑橘會自己換到近一點的地方。' };
-const figure = id => { const [a, b] = POSES[id]; return `<svg class="fig" viewBox="0 0 120 140" aria-hidden="true"><g class="a">${person(a, a.side)}</g><g class="b">${person(b, b.side)}</g></svg>`; };
+const figure = id => { const [a, b] = POSES[id], w = WHO[id]; return `<svg class="fig" viewBox="0 -12 120 152" aria-hidden="true"><g class="a">${person(a, a.side, w)}</g><g class="b">${person(b, b.side, w)}</g></svg>`; };
 
 // 果樹：花苞位置用向日葵螺旋排在樹冠裡
 const MAXSLOT = 45;
@@ -508,7 +565,9 @@ const foodIcon = (id, size = 48) => `<svg viewBox="0 0 48 48" width="${size}" he
 const speakQty = t => t.replace(/1\/4 ?/g, '四分之一').replace(/1\/3 ?/g, '三分之一').replace(/2\/3 ?/g, '三分之二').replace(/3\/4 ?/g, '四分之三');
 
 // 首頁大圖
-$('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(slotsFor(18), 12, 0)}</g><g transform="translate(4,52) scale(1.25)"><g class="fig"><g class="a">${person(POSES.arms[0])}</g><g class="b">${person(POSES.arms[1])}</g></g></g>`;
+$('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(slotsFor(18), 12, 0)}</g>
+<g transform="translate(0,46) scale(1.22)"><g class="fig"><g class="a">${person(POSES.arms[0], 0, 'ama')}</g><g class="b">${person(POSES.arms[1], 0, 'ama')}</g></g></g>
+<g transform="translate(214,88) scale(.98)"><g class="fig"><g class="a">${person({ ...standF, arms: [[[49, 40], [39, 27], [35, 12]], [[71, 40], [77, 57], [75, 73]]] }, 0, 'agong')}</g><g class="b">${person({ ...standF, arms: [[[49, 40], [37, 30], [29, 18]], [[71, 40], [77, 57], [75, 73]]] }, 0, 'agong')}</g></g></g>`;
 $('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}）`).join('、');
 
 // ---------- 設定 ----------
@@ -1177,8 +1236,8 @@ async function makeCard(snap, info) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), F = (w, s) => `${w} ${s}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
   g.fillStyle = '#1d5734'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#fff'; g.font = F(900, 58); g.textBaseline = 'top'; g.fillText('樂齡動一動｜今日果園大合照', 54, 48);
-  g.fillStyle = '#cfe3d4'; g.font = F(700, 32); g.fillText(info.sub, 56, 126);
+  g.fillStyle = '#fff'; g.font = F(900, 58); g.textBaseline = 'top'; g.fillText('友伴做伙 樂齡動一動', 54, 44);
+  g.fillStyle = '#ffd34f'; g.font = F(700, 32); g.fillText(`今日果園大合照・${info.sub}`, 56, 124);
   const px = 40, py = 190, pw = W - 80, ph = 760;
   g.save(); g.beginPath(); g.roundRect ? g.roundRect(px, py, pw, ph, 36) : g.rect(px, py, pw, ph); g.clip();
   g.fillStyle = '#0b2415'; g.fillRect(px, py, pw, ph);
@@ -1191,7 +1250,7 @@ async function makeCard(snap, info) {
   g.fillStyle = '#1d5734'; g.font = F(700, 30); g.fillText(`消耗約 ${info.kcal.toFixed(1)} 大卡，差不多是`, 590, 1006);
   g.fillStyle = '#c75f00'; g.font = F(900, info.food.length > 7 ? 54 : 66); g.fillText(info.food, 590, 1060);
   g.fillStyle = '#fff'; g.font = F(700, 34); g.fillText(info.journey, 56, 1212);
-  g.fillStyle = '#9fc2a8'; g.font = F(500, 26); g.fillText('chinganchen-web.github.io/orange', 56, 1286);
+  g.fillStyle = '#9fc2a8'; g.font = F(500, 26); g.fillText('台灣台青柑譜共好協會　chinganchen-web.github.io/orange', 56, 1286);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
   return blob;
 }
@@ -1239,12 +1298,12 @@ async function finish(snap) {
     const d = new Date();
     makeCard(snap, { n: nPl, reps, kcal: kc, food: fe.text, journey: jLine, sub: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}・${ex.name}${group ? `・${nPl} 人` : ''}` }).then(blob => {
       if (!blob) return;
-      const url = URL.createObjectURL(blob), file = new File([blob], '樂齡動一動大合照.jpg', { type: 'image/jpeg' });
+      const url = URL.createObjectURL(blob), file = new File([blob], '友伴做伙樂齡動一動大合照.jpg', { type: 'image/jpeg' });
       $('rCard').src = url; $('rSave').href = url; $('rCardBox').hidden = false;
       const canShare = !inFrame && navigator.canShare && navigator.canShare({ files: [file] });
       $('rShare').hidden = !canShare; $('rSave').hidden = inFrame;
       $('rCardNote').textContent = inFrame ? '在這個預覽頁裡，請按住圖片存起來。' : canShare ? '按「分享」可以傳到 LINE 群組。' : '';
-      $('rShare').onclick = () => navigator.share({ files: [file], title: '樂齡動一動大合照' }).catch(() => {});
+      $('rShare').onclick = () => navigator.share({ files: [file], title: '友伴做伙 樂齡動一動大合照' }).catch(() => {});
     });
   }
   show('result');
