@@ -1,0 +1,85 @@
+// 用模擬骨架測試計數邏輯：node tests/logic.test.mjs
+import { createCounter, kcal, stars } from '../logic.js';
+
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const noise = s => (rnd() + rnd() + rnd() - 1.5) * s; // 約 ±s
+const AR = 0.75, TORSO = 0.25, ARM = 0.22;
+
+// 依參數產生 33 點；armDeg：手臂與「往下」的夾角；gapL/gapR：膝比髖低多少（軀幹長倍數）
+function pose({ armDeg = 15, gapL = 0.9, gapR = 0.9, wide = false, jitter = 0.004, hideHips = false }) {
+  const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
+  const sY = 0.3, hY = sY + TORSO, put = (i, x, y) => (lm[i] = { x: (x + noise(jitter)) / AR * AR, y: y + noise(jitter), visibility: 0.95 });
+  put(11, 0.42, sY); put(12, 0.58, sY);
+  put(23, 0.45, hY); put(24, 0.55, hY);
+  const r = armDeg * Math.PI / 180;
+  // 手臂往外側（wide）或往前上方（正面看幾乎在身體側邊）
+  const dx = Math.sin(r) * ARM * (wide ? 1 : 0.35), dy = Math.cos(r) * ARM;
+  // x 座標要換回未乘 AR 的正規化值：armMetric 會乘 AR
+  put(15, 0.42 - dx / AR, sY + dy); put(16, 0.58 + dx / AR, sY + dy);
+  put(13, 0.42 - dx / AR / 2, sY + dy / 2); put(14, 0.58 + dx / AR / 2, sY + dy / 2);
+  put(25, 0.45, hY + gapL * TORSO); put(26, 0.55, hY + gapR * TORSO);
+  put(27, 0.45, hY + gapL * TORSO + 0.2); put(28, 0.55, hY + gapR * TORSO + 0.2);
+  if (hideHips) for (const i of [23, 24, 25, 26, 27, 28]) lm[i].visibility = 0.1;
+  return lm;
+}
+
+function run(ex, frames) {
+  const c = createCounter(ex);
+  let last;
+  frames.forEach((f, i) => (last = c.update(f === null ? null : pose(f), i / 30, AR)));
+  return last;
+}
+
+// 一下＝從 a 到 b 再回 a，cycleS 秒
+function cycles(n, key, a, b, cycleS = 3, extra = {}) {
+  const out = [];
+  for (let k = 0; k < n; k++) for (let i = 0; i < cycleS * 30; i++) {
+    const ph = (1 - Math.cos(2 * Math.PI * i / (cycleS * 30))) / 2;
+    out.push({ ...extra, [key]: a + (b - a) * ph });
+  }
+  return out;
+}
+const hold = (n, f) => Array.from({ length: n }, () => (f === null ? null : { ...f }));
+function steps(n, base, top, stepS = 0.8) {
+  const out = [];
+  for (let k = 0; k < n; k++) for (let i = 0; i < stepS * 30; i++) {
+    const ph = Math.sin(Math.PI * i / (stepS * 30));
+    const g = base - (base - top) * ph;
+    out.push(k % 2 ? { gapL: base, gapR: g } : { gapL: g, gapR: base });
+  }
+  return out;
+}
+
+const results = [];
+const check = (name, got, want) => results.push([name, got, want, typeof want === 'function' ? want(got) : got === want]);
+
+check('舉手 10 下', run('arms', [...hold(30, { armDeg: 15 }), ...cycles(10, 'armDeg', 15, 165)]).count, 10);
+check('舉手只舉到胸前（90°）不算', run('arms', [...hold(30, { armDeg: 15 }), ...cycles(6, 'armDeg', 15, 90)]).count, 0);
+check('舉手慢速（每下 6 秒）', run('arms', [...hold(30, { armDeg: 15 }), ...cycles(5, 'armDeg', 15, 165, 6)]).count, 5);
+check('舉手看不到腰（改用手腕高度）', run('arms', [...hold(30, { armDeg: 15, hideHips: true }), ...cycles(8, 'armDeg', 15, 170, 3, { hideHips: true })]).count, 8);
+check('展翅 8 下', run('wings', [...hold(30, { armDeg: 15, wide: true }), ...cycles(8, 'armDeg', 15, 92, 3, { wide: true })]).count, 8);
+check('展翅只打開 55° 不算', run('wings', [...hold(30, { armDeg: 15, wide: true }), ...cycles(5, 'armDeg', 15, 55, 3, { wide: true })]).count, 0);
+const sitStand = cycles(5, 'gapL', 0.15, 0.9, 4).map(f => ({ gapL: f.gapL, gapR: f.gapL }));
+check('坐站 5 下', run('stand', [...hold(30, { gapL: 0.15, gapR: 0.15 }), ...sitStand]).count, 5);
+const halfStand = cycles(5, 'gapL', 0.15, 0.5, 4).map(f => ({ gapL: f.gapL, gapR: f.gapL }));
+check('坐站只起身一半不算', run('stand', [...hold(30, { gapL: 0.15, gapR: 0.15 }), ...halfStand]).count, 0);
+check('站著踏步 20 步', run('march', [...hold(30, {}), ...steps(20, 0.9, 0.4)]).count, 20);
+check('坐著踏步 12 步', run('march', [...hold(30, { gapL: 0.2, gapR: 0.2 }), ...steps(12, 0.2, -0.05)]).count, 12);
+check('坐著小幅抬膝（0.2 軀幹長）12 步', run('march', [...hold(30, { gapL: 0.2, gapR: 0.2 }), ...steps(12, 0.2, 0.0)]).count, 12);
+check('坐著踏步動作太小（0.1）不算', run('march', [...hold(30, { gapL: 0.2, gapR: 0.2 }), ...steps(12, 0.2, 0.1)]).count, 0);
+check('站著靜止 20 秒不算（踏步）', run('march', hold(600, { jitter: 0.008 })).count, 0);
+check('站著靜止 20 秒不算（舉手）', run('arms', hold(600, { armDeg: 15, jitter: 0.008 })).count, 0);
+const transition = [...hold(30, {}), ...steps(10, 0.9, 0.4), ...Array.from({ length: 60 }, (_, i) => ({ gapL: 0.9 - 0.7 * i / 59, gapR: 0.9 - 0.7 * i / 59 })), ...hold(150, { gapL: 0.2, gapR: 0.2 }), ...steps(10, 0.2, -0.05)];
+check('踏步中途坐下（誤算 ≤2）', run('march', transition).count, n => n >= 20 && n <= 22);
+const lost = run('arms', [...hold(30, { armDeg: 15 }), ...hold(60, null)]);
+check('人離開畫面會提示', lost.cue, '找不到人，請到畫面中間');
+const act = run('arms', [...hold(30, { armDeg: 15 }), ...cycles(10, 'armDeg', 15, 165)]);
+check('運動時間約 28–31 秒', +act.active.toFixed(1), s => s > 27 && s < 32);
+check('卡路里 2.8 MET、60kg、30 秒', +kcal(2.8, 60, 30).toFixed(3), 1.134);
+check('星星', [stars(0, 10), stars(3, 10), stars(6, 10), stars(10, 10)].join(), '0,1,2,3');
+
+let fail = 0;
+for (const [n, g, w, pass] of results) { console.log(pass ? 'PASS' : 'FAIL', n, '→', g, typeof w === 'function' ? '' : `(預期 ${w})`); if (!pass) fail++; }
+console.log(fail ? `${fail} 項失敗` : `全部 ${results.length} 項通過`);
+process.exit(fail ? 1 : 0);

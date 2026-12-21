@@ -1,0 +1,147 @@
+// 樂齡動一動：動作計數與卡路里換算（純邏輯，不碰畫面，方便測試）
+// 骨架點位依 MediaPipe Pose 33 點：11/12 肩、15/16 腕、23/24 髖、25/26 膝
+
+// MET60+：2024 高齡者身體活動代謝當量表（Older Adult Compendium, Willis et al. 2024），
+// 1 MET60+ = 2.7 mL/kg/min。各動作取表中最接近的項目估算。
+export const EXERCISES = [
+  { id: 'arms', name: '舉手伸展', tip: '雙手慢慢舉高過頭，再放下來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'wings', name: '展翅擴胸', tip: '雙手往兩旁打開到肩膀高，再放下來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'stand', name: '椅子坐站', tip: '從椅子上站起來，再慢慢坐回去', need: '全身入鏡，側面拍最準', seated: false, met: 3.0, metRef: '0205160 深蹲（輕度）' },
+  { id: 'march', name: '原地踏步', tip: '左右膝蓋輪流抬高，坐著也可以', need: '腰部到膝蓋入鏡', seated: true, met: 3.5, metRef: '0211360 椅子運動' },
+];
+
+export const byId = id => EXERCISES.find(e => e.id === id) || EXERCISES[0];
+
+// 大卡 = MET60+ × 2.7 mL/kg/min × 體重(kg) × 分鐘 × 5 kcal/L ÷ 1000
+export const kcal = (met, kg, seconds) => met * 2.7 * kg * (seconds / 60) / 200;
+
+// 星星：有做就 1 顆，達六成 2 顆，達標 3 顆
+export const stars = (reps, target) => reps <= 0 ? 0 : reps >= target ? 3 : reps >= target * 0.6 ? 2 : 1;
+
+const VIS = 0.5;
+const ok = p => !!p && (p.v === undefined || p.v >= VIS);
+const P = (lm, i, ar) => lm[i] && { x: lm[i].x * ar, y: lm[i].y, v: lm[i].visibility };
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+function angle(a, b, c) {
+  const x1 = a.x - b.x, y1 = a.y - b.y, x2 = c.x - b.x, y2 = c.y - b.y;
+  const d = Math.hypot(x1, y1) * Math.hypot(x2, y2);
+  return d ? Math.acos(clamp((x1 * x2 + y1 * y2) / d, -1, 1)) * 180 / Math.PI : 0;
+}
+
+// up：到位門檻；down：回到起點的門檻；lo/hi：能量條範圍；minGap：兩下之間最少秒數
+export const RULES = {
+  arms: { up: 140, down: 55, lo: 30, hi: 150, minGap: 0.8 },
+  wings: { up: 75, down: 35, lo: 20, hi: 85, minGap: 0.8 },
+  stand: { up: 0.62, down: 0.40, lo: 0.30, hi: 0.72, minGap: 1.0 },
+  march: { up: 0.17, down: 0.08, lo: 0.0, hi: 0.28, minGap: 0.35 },
+};
+
+// 手臂：手腕-肩-髖 夾角（看得到的那側取平均）；看不到髖時，改用手腕高出肩膀幾個肩寬來換算
+export function armMetric(lm, ar) {
+  const vals = [];
+  for (const [s, w, h] of [[11, 15, 23], [12, 16, 24]]) {
+    const S = P(lm, s, ar), W = P(lm, w, ar), H = P(lm, h, ar);
+    if (ok(S) && ok(W) && ok(H)) vals.push(angle(W, S, H));
+  }
+  if (vals.length) return mean(vals);
+  const L = P(lm, 11, ar), R = P(lm, 12, ar);
+  if (!ok(L) || !ok(R)) return null;
+  const sw = dist(L, R) || 1e-6, ws = [];
+  for (const [s, w] of [[L, P(lm, 15, ar)], [R, P(lm, 16, ar)]]) if (ok(w)) ws.push((s.y - w.y) / sw);
+  return ws.length ? 90 + mean(ws) * 47 : null; // 手垂下≈20°，舉直≈160°
+}
+
+function torso(lm, ar) {
+  const s = [11, 12].map(i => P(lm, i, ar)).filter(ok), h = [23, 24].map(i => P(lm, i, ar)).filter(ok);
+  if (!s.length || !h.length) return null;
+  const c = a => ({ x: mean(a.map(p => p.x)), y: mean(a.map(p => p.y)) });
+  return dist(c(s), c(h)) || null;
+}
+
+// 膝蓋比髖部低多少（以軀幹長為單位）。站直≈0.8–1，坐著≈0–0.3，正面、側面都適用
+function legGap(lm, ar, h, k, t) {
+  const H = P(lm, h, ar), K = P(lm, k, ar);
+  return ok(H) && ok(K) ? (K.y - H.y) / t : null;
+}
+export function standMetric(lm, ar) {
+  const t = torso(lm, ar); if (!t) return null;
+  const g = [[23, 25], [24, 26]].map(([h, k]) => legGap(lm, ar, h, k, t)).filter(v => v !== null);
+  return g.length ? mean(g) : null;
+}
+
+export function createCounter(exId) {
+  const R = RULES[exId] || RULES.arms;
+  let count = 0, armed = false, phase = 'wait', sm = null, lastRep = -1e9;
+  let active = 0, prevT = null, lost = 0;
+  const legs = [0, 1].map(() => ({ base: null, sm: null, up: false, last: -1e9, upFor: 0 }));
+
+  function update(lm, t, ar = 1) {
+    // lm：33 點（座標 0–1）；t：秒；ar：畫面寬/高
+    const dt = prevT === null ? 0 : clamp(t - prevT, 0, 0.5);
+    prevT = t;
+    let rep = false, progress = 0, cue = null, visible = false;
+
+    if (lm && lm.length) {
+      if (exId === 'march') ({ rep, progress, cue, visible } = march(lm, t, ar, dt));
+      else ({ rep, progress, cue, visible } = single(lm, t, ar));
+    }
+    if (visible) lost = 0;
+    else {
+      lost += dt;
+      if (lost > 1) cue = !lm || !lm.length ? '找不到人，請到畫面中間'
+        : exId === 'stand' ? '請讓全身入鏡（含膝蓋）' : exId === 'march' ? '請讓腰部和膝蓋入鏡' : '請讓手臂和腰部入鏡';
+    }
+    // 只在持續做動作時累計運動時間（距上一下 8 秒內）
+    if (count > 0 && t - lastRep < 8) active += dt;
+    return { count, rep, progress, cue, visible, phase, active };
+  }
+
+  function single(lm, t, ar) {
+    const m = exId === 'stand' ? standMetric(lm, ar) : armMetric(lm, ar);
+    if (m === null) return { visible: false, progress: 0 };
+    sm = sm === null ? m : sm * 0.5 + m * 0.5;
+    const progress = clamp((sm - R.lo) / (R.hi - R.lo));
+    let rep = false, cue = null;
+    if (sm <= R.down) { armed = true; phase = 'down'; }
+    if (armed && sm >= R.up && t - lastRep >= R.minGap) {
+      count++; lastRep = t; armed = false; phase = 'up'; rep = true;
+    }
+    if (!armed && phase === 'up' && sm < R.up) phase = 'back';
+    const upP = (R.up - R.lo) / (R.hi - R.lo);
+    if (phase === 'wait') cue = exId === 'stand' ? '先坐好在椅子上' : '先把手放下來';
+    else if (armed && progress > 0.5 && progress < upP) cue = exId === 'stand' ? '再站直一點' : exId === 'arms' ? '手再舉高一點' : '再打開一點';
+    else if (phase === 'back' && t - lastRep > 1.5) cue = exId === 'stand' ? '慢慢坐回去' : '慢慢放下來';
+    return { visible: true, progress, rep, cue };
+  }
+
+  function march(lm, t, ar, dt) {
+    const tr = torso(lm, ar);
+    if (!tr) return { visible: false, progress: 0 };
+    let seen = false, progress = 0, rep = false;
+    [[23, 25], [24, 26]].forEach(([h, k], i) => {
+      const g = legGap(lm, ar, h, k, tr), L = legs[i];
+      if (g === null) return;
+      seen = true;
+      L.sm = L.sm === null ? g : L.sm * 0.5 + g * 0.5;
+      if (L.base === null) L.base = L.sm;
+      // 基準＝腳放下時的位置：往下很快追上，往上慢慢退
+      L.base = L.sm > L.base ? L.base * 0.6 + L.sm * 0.4 : L.base - 0.04 * dt;
+      const lift = L.base - L.sm;
+      progress = Math.max(progress, clamp((lift - R.lo) / (R.hi - R.lo)));
+      if (L.up) {
+        L.upFor += dt;
+        // 抬著超過 3 秒多半是換了姿勢（例如坐下），重設基準
+        if (lift <= R.down || L.upFor > 3) { L.up = false; if (L.upFor > 3) L.base = L.sm; }
+      } else if (lift >= R.up && t - L.last >= R.minGap) {
+        L.up = true; L.upFor = 0; L.last = t; count++; lastRep = t; rep = true;
+      }
+    });
+    if (!seen) return { visible: false, progress: 0 };
+    phase = legs.some(l => l.up) ? 'up' : 'down';
+    return { visible: true, progress, rep, cue: count === 0 && progress < 0.3 ? '膝蓋輪流抬高' : null };
+  }
+
+  return { update, get count() { return count; }, get active() { return active; } };
+}

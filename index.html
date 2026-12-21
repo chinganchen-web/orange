@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>樂齡動一動</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="給長輩用的 AR 實境互動運動遊戲。手機鏡頭畫面裡出現跟著身體位置走的柑橘，做舉手、展翅、椅子坐站或原地踏步就能摘下來，畫面自動數次數並放進果籃。依體重與運動時間估算消耗的大卡，並記錄當天的運動量。類似體感遊戲或擴增實境健身遊戲。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--leaf:#1d5734;--leaf2:#2f7b48;--orange:#ff8a1c;--sun:#ffd34f;--bg:#ffffff;--card:#f3f7f1;--ink:#16231a;--soft:#4e5f53;--line:#d5e2d6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1c13;--card:#17291d;--ink:#eef5ef;--soft:#a9bcad;--line:#2b4232}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1c13;--card:#17291d;--ink:#eef5ef;--soft:#a9bcad;--line:#2b4232}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 19px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:900}
+button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:10px 26px;border-radius:999px;border:0;background:var(--orange);color:#1b1205;font-weight:900;font-size:23px;text-align:center}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 3px currentColor}
+:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ 首頁 ============ -->
+<main id="home">
+<style>
+.hero{background:var(--leaf);color:#fff;padding:22px 0 0;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:end}
+.hero h1{font-size:clamp(40px,8vw,64px);letter-spacing:.02em}
+.hero p{font-size:21px;margin:12px 0 16px;color:#e4f1e7;max-width:24em}
+.hero svg{width:100%;height:auto;display:block;max-height:46vh}
+#status{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);border-radius:999px;padding:8px 18px;font-size:17px;margin-bottom:20px}
+#status i{width:12px;height:12px;border-radius:50%;background:var(--sun);flex:none}
+#status.ready i{background:#7be38f}#status.err i{background:#ff6b5b}
+@media(max-width:640px){.hero .wrap{grid-template-columns:1fr}.hero svg{max-height:30vh;margin:0 auto;width:auto;max-width:100%}.hero p{margin-bottom:10px}#status{margin-bottom:6px}}
+</style>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>樂齡動一動</h1>
+      <p>AR 實境互動運動遊戲：鏡頭畫面裡會長出柑橘，舉手、站起來、抬膝蓋就能摘下來。畫面自動數次數、算大卡。</p>
+      <div id="status" role="status"><i></i><span id="statusText">動作辨識準備中…</span></div>
+    </div>
+    <svg id="heroArt" viewBox="0 0 320 230" aria-hidden="true"></svg>
+  </div>
+</section>
+
+<style>
+.sec{padding:26px 0 6px}
+.sec h2{font-size:28px;margin-bottom:14px}
+.exs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.ex{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 14px;align-items:center;text-align:start;padding:12px 16px 12px 10px;border-radius:22px;border:3px solid var(--line);background:var(--card);color:inherit}
+.ex svg{grid-row:span 3;width:96px;height:112px}
+.ex b{font-size:25px;font-weight:900}
+.ex span{font-size:17px;color:var(--soft);line-height:1.4}
+.ex em{font-style:normal;font-size:15px;font-weight:700;color:var(--leaf2);justify-self:start}
+.ex[aria-pressed=true]{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 16%,var(--card));box-shadow:0 6px 0 var(--orange)}
+.fig .b{animation:flip 2.4s infinite steps(1)}.fig .a{animation:flip 2.4s infinite steps(1) reverse}
+@keyframes flip{0%{opacity:0}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.fig .b{opacity:0}}
+</style>
+<section class="sec">
+  <div class="wrap">
+    <h2>1. 選一個動作</h2>
+    <div class="exs" id="exList"></div>
+  </div>
+</section>
+
+<style>
+.how{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:18px;align-items:center;margin-top:16px;padding:16px 20px;border-radius:24px;background:var(--leaf);color:#fff}
+.how h3{font-size:24px;grid-column:1/-1}
+.howfig{text-align:center}
+.howfig svg{width:100%;height:auto;max-height:240px;background:#fff;border-radius:20px}
+.howfig p{margin:8px 0 0;font-size:21px;font-weight:900;color:var(--sun);min-height:1.6em}
+.how ol{margin:0;padding-inline-start:1.4em;font-size:20px}
+.how li{margin-bottom:8px}
+.how .warn{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.25);font-size:18px}
+@media(max-width:560px){.how{grid-template-columns:1fr;gap:10px;padding:14px}.howfig svg{max-height:180px;width:auto;max-width:100%}.how ol{font-size:19px}}
+</style>
+<section class="sec" style="padding-top:0">
+  <div class="wrap">
+    <div class="how">
+      <h3 id="howT">跟著這樣做</h3>
+      <div class="howfig"><svg id="howFig" viewBox="0 0 120 140" aria-hidden="true"></svg><p id="howSay" aria-hidden="true"></p></div>
+      <div><ol id="howSteps"></ol><p class="warn" id="howTip"></p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.set{background:var(--card);border-radius:22px;padding:14px 18px}
+.set>span{display:block;font-weight:700;color:var(--soft);font-size:18px;margin-bottom:6px}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:60px;height:60px;border-radius:50%;border:0;background:var(--leaf);color:#fff;font-size:34px;font-weight:900;line-height:1;flex:none}
+.step input{width:100%;text-align:center;font-size:36px;font-weight:900;line-height:1;font-family:inherit;border:0;background:transparent;color:inherit;padding:6px 0}
+.step small{font-size:20px;font-weight:700;flex:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:60px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:inherit;font-weight:700;font-size:19px;line-height:1.25;padding:6px}
+.seg button[aria-pressed=true]{border-color:var(--leaf2);background:var(--leaf2);color:#fff}
+</style>
+<section class="sec">
+  <div class="wrap">
+    <h2>2. 設定</h2>
+    <div class="sets">
+      <div class="set"><span>體重（算大卡用）</span>
+        <div class="step"><button type="button" data-step="kg:-1" aria-label="體重減少">−</button><input id="kg" type="number" inputmode="numeric" min="30" max="150" aria-label="體重公斤"><small>公斤</small><button type="button" data-step="kg:1" aria-label="體重增加">+</button></div></div>
+      <div class="set"><span>目標次數</span>
+        <div class="step"><button type="button" data-step="target:-5" aria-label="目標減少">−</button><input id="target" type="number" inputmode="numeric" min="5" max="60" aria-label="目標次數"><small>下</small><button type="button" data-step="target:5" aria-label="目標增加">+</button></div></div>
+      <div class="set"><span>誰來拍</span>
+        <div class="seg" id="facing"><button type="button" data-v="user">自己拍<br><small>前鏡頭</small></button><button type="button" data-v="environment">家人幫拍<br><small>後鏡頭</small></button></div></div>
+      <div class="set"><span>語音報數</span>
+        <div class="seg" id="voice"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.more{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.more .btn{flex:1 1 240px;min-height:64px;font-size:21px}
+.more p{flex:1 1 100%;margin:0;font-size:18px;color:var(--soft)}
+.go{position:sticky;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 calc(12px + env(safe-area-inset-bottom));margin-top:10px}
+.go .btn{width:100%;min-height:72px;font-size:26px;box-shadow:0 6px 0 #b85500}
+</style>
+<section class="sec">
+  <div class="wrap">
+    <h2>3. 開始</h2>
+    <div class="more">
+      <p id="goNote"></p>
+      <label class="btn ghost" id="goRec2" for="recFile" hidden>錄影後計算</label>
+      <label class="btn ghost" id="goPick" for="pickFile">選手機裡的影片</label>
+    </div>
+    <input type="file" id="recFile" accept="video/*" capture="user" hidden>
+    <input type="file" id="pickFile" accept="video/*" hidden>
+  </div>
+</section>
+<section class="go">
+  <div class="wrap">
+    <button class="btn" id="goLive" type="button" hidden>開始運動</button>
+    <label class="btn" id="goRec" for="recFile">錄一段運動影片</label>
+  </div>
+</section>
+
+<style>
+.today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.today div{background:var(--leaf);color:#fff;border-radius:22px;padding:12px 14px;font-size:17px}
+.today b{display:block;font-size:clamp(32px,8vw,46px);font-weight:900;line-height:1.1}
+.log{list-style:none;padding:0;margin:14px 0 0}
+.log li{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 4px;border-bottom:2px solid var(--line);font-size:18px}
+.log li b{flex:1 1 10em}
+.log li span{color:var(--soft)}
+</style>
+<section class="sec">
+  <div class="wrap">
+    <h2>今天的運動</h2>
+    <div class="today"><div><b id="tReps">0</b>下</div><div><b id="tKcal">0</b>大卡</div><div><b id="tMin">0</b>分鐘</div></div>
+    <ul class="log" id="log"></ul>
+  </div>
+</section>
+
+<style>
+.notes{background:var(--leaf);color:#e4f1e7;margin-top:30px;padding:24px 0 34px;font-size:17px}
+.notes h3{color:#fff;font-size:21px;margin:16px 0 6px}
+.notes p{margin:0 0 6px;max-width:46em}
+.notes a{color:var(--sun)}
+</style>
+<section class="notes">
+  <div class="wrap">
+    <h3>安全第一</h3>
+    <p>椅子靠牆放穩，旁邊最好有家人或志工陪著。覺得胸悶、頭暈、喘不過氣或哪裡痛，馬上停下來休息。</p>
+    <h3>影像不會上傳</h3>
+    <p>動作辨識在手機裡進行，影片和畫面都不會傳到任何地方。</p>
+    <h3>大卡怎麼算</h3>
+    <p>大卡＝MET60+ × 2.7 × 體重（公斤）× 運動分鐘 ÷ 200。MET60+ 取自 2024 年高齡者身體活動代謝當量表（<a href="https://pacompendium.com/older-adult-compendium/">Older Adult Compendium</a>），以最接近的項目估算：<span id="metList"></span>。只計算持續在做動作的時間，數字是估算值，不是醫療量測。</p>
+  </div>
+</section>
+</main>
+
+<!-- ============ 運動中 ============ -->
+<section id="play" hidden>
+<style>
+#play{position:fixed;inset:0;z-index:10;background:var(--leaf);color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.bar .btn{min-height:54px;font-size:21px;padding:6px 22px;background:#fff;color:var(--leaf)}
+.bar h2{flex:1;font-size:24px;text-align:center}
+.bar time{font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:end}
+@media(min-aspect-ratio:1/1){#play{grid-template-columns:minmax(0,1fr) minmax(260px,34%);grid-template-rows:auto minmax(0,1fr)}.bar{grid-column:1/-1}}
+</style>
+<div class="bar"><button class="btn" id="stop" type="button">結束</button><h2 id="pName"></h2><time id="pClock">00:00</time></div>
+
+<style>
+.stage{position:relative;margin:0 12px;border-radius:26px;overflow:hidden;background:#0b2415}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cnt{position:absolute;left:14px;top:14px;background:#fff;color:var(--leaf);border-radius:28px;padding:6px 22px 10px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.cnt b{display:block;font-size:clamp(64px,15vh,120px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.cnt span{font-size:20px;font-weight:700}
+.cnt.hit{animation:hit .5s}
+@keyframes hit{30%{transform:scale(1.18) rotate(-3deg);background:var(--sun)}}
+.meter{position:absolute;left:22px;top:calc(34px + clamp(64px,15vh,120px) + 40px);bottom:84px;width:26px;border-radius:13px;background:rgba(255,255,255,.25);overflow:hidden}
+.meter i{position:absolute;left:0;right:0;bottom:0;height:0;background:#fff;border-radius:13px;transition:height .12s}
+.meter.full i{background:var(--sun)}
+.meter u{position:absolute;left:-4px;right:-4px;height:4px;background:var(--orange)}
+.demo{position:absolute;right:12px;top:12px;width:min(32%,190px);background:rgba(255,255,255,.94);border-radius:20px;padding:4px 6px 8px;text-align:center;color:var(--leaf);box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.demo small{display:block;font-size:14px;font-weight:900;letter-spacing:.1em;color:#b85500}
+.demo svg{display:block;width:100%;height:auto}
+.demo p{margin:0;font-size:clamp(15px,2.3vh,19px);font-weight:900;line-height:1.3;min-height:2.6em;display:grid;place-items:center}
+.cue{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 80px);background:rgba(10,30,18,.82);border-radius:18px;padding:8px 20px;font-size:clamp(20px,3.4vh,28px);font-weight:700;text-align:center}
+.cue:empty{display:none}
+.plus{position:absolute;left:50%;top:40%;font-size:90px;font-weight:900;color:var(--sun);text-shadow:0 4px 0 #b85500;pointer-events:none;animation:plus .9s forwards}
+@keyframes plus{from{transform:translate(-50%,0) scale(.6);opacity:1}to{transform:translate(-50%,-90px) scale(1.2);opacity:0}}
+.ovl{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;background:rgba(8,30,17,.78);font-size:22px}
+.ovl b{font-size:clamp(90px,22vh,180px);font-weight:900;line-height:1;color:var(--sun)}
+.ovl p{margin:0;max-width:22em}
+.ovl .btn{margin-top:6px}
+</style>
+<div class="stage" id="stage">
+  <video id="vid" playsinline muted></video>
+  <canvas id="cv"></canvas>
+  <div class="cnt" id="cnt"><b id="cNum">0</b><span id="cOf">/ 10 下</span></div>
+  <div class="meter" id="meter" aria-hidden="true"><i id="mFill"></i><u id="mMark"></u></div>
+  <div class="demo" aria-hidden="true"><small>跟我做</small><svg id="dFig" viewBox="0 0 120 140"></svg><p id="dSay"></p></div>
+  <div class="cue" id="cue" aria-live="polite"></div>
+  <div class="ovl" id="ovl" hidden></div>
+</div>
+
+<style>
+.orch{display:flex;align-items:center;gap:10px;padding:8px 14px 12px}
+.orch svg{flex:1 1 auto;height:min(26vh,230px);min-height:120px}
+.stats{flex:none;display:grid;gap:8px}
+.stats div{background:rgba(0,0,0,.22);border-radius:18px;padding:6px 16px;font-size:16px}
+.stats b{display:block;font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+@media(min-aspect-ratio:1/1){.orch{flex-direction:column;justify-content:center;padding:0 14px 14px 0}.orch svg{height:auto;width:100%;max-height:52vh}.stats{grid-template-columns:1fr 1fr;width:100%}}
+.org{transform-box:fill-box;transform-origin:center}
+.org.new{animation:grow .6s}
+@keyframes grow{0%{transform:scale(0)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
+.fly{position:fixed;z-index:20;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd08a,#ff8a1c 55%,#d86400);transition:transform .7s cubic-bezier(.5,-.4,.7,1);pointer-events:none}
+.confetti{position:fixed;top:-20px;width:14px;height:14px;border-radius:50%;z-index:30;pointer-events:none;animation:fall 2.6s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+<div class="orch">
+  <svg id="tree" viewBox="0 0 200 200" aria-label="果籃"></svg>
+  <div class="stats"><div><b id="sKcal">0.0</b>大卡</div><div><b id="sAct">00:00</b>運動時間</div></div>
+</div>
+</section>
+
+<!-- ============ 成績 ============ -->
+<section id="result" hidden>
+<style>
+#result{min-height:100vh;background:var(--leaf);color:#fff;display:grid;place-items:center;padding:28px 18px}
+.res{width:min(100%,640px);text-align:center}
+.res h2{font-size:clamp(40px,9vw,60px)}
+.res .stars{display:flex;justify-content:center;gap:6px;margin:16px 0}
+.res .stars svg{width:min(26vw,120px);height:auto}
+.res .stars svg.on{animation:grow .6s backwards}
+.res .stars svg:nth-child(2){animation-delay:.25s}.res .stars svg:nth-child(3){animation-delay:.5s}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 22px}
+.grid4 div{background:rgba(0,0,0,.22);border-radius:22px;padding:12px}
+.grid4 b{display:block;font-size:46px;font-weight:900;line-height:1.1}
+.res .acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.res .acts .btn{flex:1 1 220px}
+.res .acts .ghost{color:#fff}
+.res small{display:block;margin-top:16px;color:#cfe3d4;font-size:16px}
+</style>
+<div class="res">
+  <h2 id="rTitle">做得真好！</h2>
+  <div class="stars" id="rStars"></div>
+  <div class="grid4">
+    <div><b id="rReps">0</b>下</div>
+    <div><b id="rKcal">0</b>大卡</div>
+    <div><b id="rTime">0:00</b>運動時間</div>
+    <div><b id="rOrg">0</b>顆柑橘</div>
+  </div>
+  <div class="acts"><button class="btn" id="again" type="button">再做一次</button><button class="btn ghost" id="home2" type="button">換個動作</button></div>
+  <small id="rNote"></small>
+</div>
+</section>
+
+<script type="module">
+import { EXERCISES, byId, RULES, createCounter, kcal, stars } from './logic.js';
+{
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const mmss = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// ---------- 插畫：長輩人偶與柑橘樹 ----------
+const C = { skin: '#f4c7a1', hair: '#dcdcdc', shirt: '#ffd34f', pants: '#3b4a63', chair: '#b06d3b' };
+const pts = a => a.map(p => p.join(',')).join(' ');
+function person(p, side) {
+  let s = '';
+  if (p.chair === 'front') s += `<g fill="${C.chair}"><rect x="40" y="46" width="40" height="40" rx="5"/><rect x="36" y="84" width="48" height="8" rx="3"/><rect x="39" y="90" width="6" height="38" rx="2"/><rect x="75" y="90" width="6" height="38" rx="2"/></g>`;
+  if (p.chair === 'side') s += `<g fill="${C.chair}"><rect x="28" y="54" width="6" height="74" rx="2"/><rect x="28" y="94" width="40" height="7" rx="3"/><rect x="61" y="99" width="6" height="29" rx="2"/></g>`;
+  for (const l of p.legs) s += `<polyline points="${pts(l)}" fill="none" stroke="${C.pants}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (const l of p.legs) s += `<ellipse cx="${l[2][0] + (side ? 4 : 0)}" cy="${l[2][1] + 2}" rx="${side ? 9 : 7}" ry="4" fill="#2a2f3a"/>`;
+  s += `<line x1="${p.neck[0]}" y1="${p.neck[1]}" x2="${p.hip[0]}" y2="${p.hip[1]}" stroke="${C.shirt}" stroke-width="24" stroke-linecap="round"/>`;
+  for (const a of p.arms) s += `<polyline points="${pts(a)}" fill="none" stroke="${C.shirt}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${a[2][0]}" cy="${a[2][1]}" r="5" fill="${C.skin}"/>`;
+  const [hx, hy] = p.head;
+  s += `<circle cx="${hx}" cy="${hy}" r="12" fill="${C.skin}"/><path d="M${hx - 12.5},${hy + 1} A12.5,12.5 0 0 1 ${hx + 12.5},${hy + 1} Q${hx},${hy - 6} ${hx - 12.5},${hy + 1}Z" fill="${C.hair}" stroke="#b9b9b9" stroke-width="1"/><circle cx="${hx}" cy="${hy - 13}" r="5" fill="${C.hair}" stroke="#b9b9b9" stroke-width="1"/>`;
+  s += side ? `<circle cx="${hx + 6}" cy="${hy + 2}" r="1.6" fill="#333"/><path d="M${hx + 4},${hy + 7} q3,2 6,0" stroke="#333" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
+    : `<circle cx="${hx - 4}" cy="${hy + 2}" r="1.6" fill="#333"/><circle cx="${hx + 4}" cy="${hy + 2}" r="1.6" fill="#333"/><path d="M${hx - 4},${hy + 6} q4,3 8,0" stroke="#333" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  return s;
+}
+const seatF = { chair: 'front', head: [60, 24], neck: [60, 40], hip: [60, 80], legs: [[[53, 82], [50, 98], [50, 125]], [[67, 82], [70, 98], [70, 125]]] };
+const standF = { head: [60, 20], neck: [60, 36], hip: [60, 76], legs: [[[53, 76], [52, 101], [52, 126]], [[67, 76], [68, 101], [68, 126]]] };
+const armsDown = [[[49, 44], [42, 62], [43, 78]], [[71, 44], [78, 62], [77, 78]]];
+const POSES = {
+  arms: [{ ...seatF, arms: armsDown }, { ...seatF, arms: [[[49, 44], [44, 25], [46, 7]], [[71, 44], [76, 25], [74, 7]]] }],
+  wings: [{ ...seatF, arms: armsDown }, { ...seatF, arms: [[[49, 44], [32, 43], [15, 40]], [[71, 44], [88, 43], [105, 40]]] }],
+  stand: [
+    { chair: 'side', side: 1, head: [54, 46], neck: [55, 60], hip: [48, 92], legs: [[[48, 92], [76, 92], [77, 124]], [[50, 92], [79, 94], [80, 125]]], arms: [[[55, 64], [66, 76], [80, 74]]] },
+    { chair: 'side', side: 1, head: [62, 18], neck: [62, 34], hip: [62, 74], legs: [[[61, 74], [62, 101], [62, 126]], [[63, 74], [65, 101], [66, 126]]], arms: [[[62, 38], [69, 54], [80, 56]]] },
+  ],
+  march: [
+    { ...standF, arms: [[[49, 40], [43, 57], [47, 72]], [[71, 40], [78, 56], [78, 72]]], legs: [[[53, 76], [49, 80], [52, 104]], standF.legs[1]] },
+    { ...standF, arms: [[[49, 40], [42, 56], [42, 72]], [[71, 40], [77, 57], [73, 72]]], legs: [standF.legs[0], [[67, 76], [71, 80], [68, 104]]] },
+  ],
+};
+const marchN = { ...standF, arms: [[[49, 40], [43, 57], [45, 73]], [[71, 40], [77, 57], [75, 73]]] };
+const GUIDE = {
+  arms: { seq: POSES.arms, dur: [2.2, 2.2], say: ['吸氣，慢慢舉高', '吐氣，慢慢放下'],
+    steps: ['坐在椅子前半段，背挺直，雙腳踩穩地面', '吸氣，雙手從身體前面慢慢舉高，舉過頭頂', '吐氣，雙手慢慢放下，回到大腿旁邊'],
+    tip: '肩膀會痛就不要勉強，可以改做「展翅擴胸」。' },
+  wings: { seq: POSES.wings, dur: [2.2, 2.2], say: ['吸氣，兩手打開', '吐氣，慢慢放下'],
+    steps: ['坐直，雙手自然放在身體兩側', '吸氣，雙手往兩旁打開到肩膀高，胸口挺起來', '吐氣，雙手慢慢放下'],
+    tip: '手肘可以微彎，肩膀放鬆不要聳起來。' },
+  stand: { seq: POSES.stand, dur: [2.6, 2.6], say: ['身體往前，站起來', '屁股往後，慢慢坐'],
+    steps: ['坐在椅子前半段，雙腳踩穩、和肩膀一樣寬', '身體稍微往前傾，雙腳用力站起來，站直', '屁股往後找椅子，慢慢坐回去'],
+    tip: '椅子靠牆放穩；腳沒力或會晃，可以扶桌子，旁邊要有人陪。' },
+  march: { seq: [marchN, POSES.march[0], marchN, POSES.march[1]], dur: [0.7, 0.7, 0.7, 0.7], say: ['抬高一腳', '放下', '換另一腳', '放下'],
+    steps: ['站穩或坐穩，手可以扶椅背', '一腳的膝蓋抬高，再放下', '換另一腳，左右輪流，手跟著擺動'],
+    tip: '站著會晃就坐著做，一樣有效。' },
+};
+const lerp = (a, b, k) => Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], k)) : typeof a === 'number' ? a + (b - a) * k
+  : a && typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(key => [key, lerp(a[key], b[key], k)])) : a;
+function demoAt(id, t) {
+  const g = GUIDE[id], total = g.dur.reduce((x, y) => x + y, 0);
+  let x = t % total, i = 0;
+  while (x >= g.dur[i]) x -= g.dur[i++];
+  const k = (1 - Math.cos(Math.PI * x / g.dur[i])) / 2;
+  return { pose: lerp(g.seq[i], g.seq[(i + 1) % g.seq.length], k), say: g.say[i] };
+}
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const demos = [];
+let demoLast = 0;
+function demoTick(ts) {
+  if (ts - demoLast > 33) {
+    demoLast = ts;
+    for (const d of demos) {
+      if (!d.svg.getClientRects().length) continue;
+      const id = d.id();
+      if (RM && d.key === id) continue;
+      d.key = id;
+      const { pose, say } = demoAt(id, RM ? GUIDE[id].dur[0] : ts / 1000);
+      d.svg.innerHTML = person(pose, pose.side);
+      if (d.cap.textContent !== say) d.cap.textContent = RM ? GUIDE[id].say.join('，') : say;
+    }
+  }
+  requestAnimationFrame(demoTick);
+}
+const figure = id => { const [a, b] = POSES[id]; return `<svg class="fig" viewBox="0 0 120 140" aria-hidden="true"><g class="a">${person(a, a.side)}</g><g class="b">${person(b, b.side)}</g></svg>`; };
+
+// 果樹：花苞位置用向日葵螺旋排在樹冠裡
+const MAXSLOT = 30;
+const slotsFor = n => Array.from({ length: n }, (_, i) => {
+  const r = Math.sqrt((i + 0.5) / n), th = i * 2.39996 + 0.6;
+  return [100 + Math.cos(th) * r * 62, 76 + Math.sin(th) * r * 44];
+});
+const orange = ([x, y], cls = '') => `<g class="org ${cls}"><circle cx="${x}" cy="${y}" r="8.5" fill="#ff8a1c" stroke="#c75f00" stroke-width="1"/><circle cx="${x - 3}" cy="${y - 3}" r="2.4" fill="#fff" opacity=".55"/><path d="M${x},${y - 8} q5,-6 9,-3 q-5,4 -9,3z" fill="#3e9a55"/></g>`;
+const blossom = ([x, y]) => `<g opacity=".95">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(x + Math.cos(a * Math.PI / 180) * 3).toFixed(1)}" cy="${(y + Math.sin(a * Math.PI / 180) * 3).toFixed(1)}" r="2.4" fill="#fff"/>`).join('')}<circle cx="${x}" cy="${y}" r="1.6" fill="#ffd34f"/></g>`;
+function treeSVG(slots, filled, extra, ground = true) {
+  return `${ground ? '<ellipse cx="100" cy="188" rx="92" ry="11" fill="#174a2b"/>' : ''}
+  <path d="M92,190 C94,160 90,140 82,124 L92,120 C98,134 100,146 101,150 C103,138 108,128 116,118 L124,124 C114,138 108,160 110,190Z" fill="#8a5631"/>
+  <g fill="#2f7b48"><circle cx="100" cy="72" r="58"/><circle cx="54" cy="86" r="34"/><circle cx="146" cy="86" r="34"/><circle cx="72" cy="42" r="30"/><circle cx="130" cy="42" r="30"/></g>
+  <g fill="#3f9258"><circle cx="86" cy="54" r="26"/><circle cx="124" cy="64" r="22"/><circle cx="66" cy="96" r="16"/></g>
+  ${slots.map((p, i) => i < filled ? orange(p, i === filled - 1 ? 'new' : '') : blossom(p)).join('')}
+  ${extra > 0 ? `<g><path d="M150,170 h44 l-6,22 h-32z" fill="#c58a4a" stroke="#8a5631" stroke-width="2"/>${orange([162, 166])}${orange([178, 165])}<text x="172" y="150" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">+${extra}</text></g>` : ''}`;
+}
+
+// 果籃：摘到的柑橘堆起來；空位是虛線圈
+function basketSVG(n, filled, extra) {
+  let b = 1; while (b * (b + 1) / 2 < n) b++;
+  b = Math.min(b, 8);
+  const r = Math.min(15, 128 / (2 * b)), pos = [];
+  for (let row = 0, left = n; left > 0; row++) {
+    const m = Math.min(Math.max(b - row, 1), left);
+    for (let j = 0; j < m; j++) pos.push([100 + (j - (m - 1) / 2) * r * 2.05, 136 - row * r * 1.75]);
+    left -= m;
+  }
+  return `<ellipse cx="100" cy="190" rx="86" ry="9" fill="#174a2b"/>
+  ${pos.map((p, i) => i < filled ? orange2(p, r, i === filled - 1) : `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(r * .82).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2" stroke-dasharray="4 4"/>`).join('')}
+  <path d="M22,140 H178 L164,188 H36Z" fill="#c58a4a" stroke="#8a5631" stroke-width="3"/>
+  <path d="M30,156 H170 M34,172 H166" stroke="#8a5631" stroke-width="3"/>
+  <rect x="18" y="134" width="164" height="12" rx="6" fill="#a8723d"/>
+  <text x="100" y="${extra > 0 ? 176 : 180}" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">${filled} / ${n}</text>
+  ${extra > 0 ? `<g><circle cx="176" cy="40" r="20" fill="#ffd34f"/><text x="176" y="47" text-anchor="middle" font-size="19" font-weight="900" fill="#1d5734">+${extra}</text></g>` : ''}`;
+}
+const orange2 = ([x, y], r, isNew) => `<g class="org ${isNew ? 'new' : ''}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#ff8a1c" stroke="#c75f00" stroke-width="1"/><circle cx="${(x - r * .35).toFixed(1)}" cy="${(y - r * .35).toFixed(1)}" r="${(r * .28).toFixed(1)}" fill="#fff" opacity=".5"/><path d="M${x.toFixed(1)},${(y - r).toFixed(1)} q${(r * .6).toFixed(1)},-${(r * .7).toFixed(1)} ${(r * 1.05).toFixed(1)},-${(r * .35).toFixed(1)} q-${(r * .6).toFixed(1)},${(r * .45).toFixed(1)} -${(r * 1.05).toFixed(1)},${(r * .35).toFixed(1)}z" fill="#3e9a55"/></g>`;
+
+// 首頁大圖
+$('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(slotsFor(18), 12, 0)}</g><g transform="translate(4,52) scale(1.25)"><g class="fig"><g class="a">${person(POSES.arms[0])}</g><g class="b">${person(POSES.arms[1])}</g></g></g>`;
+$('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}）`).join('、');
+
+// ---------- 設定 ----------
+const S = Object.assign({ ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1 }, store.get('ldd-settings', {}));
+function saveS() { store.set('ldd-settings', S); }
+function renderSettings() {
+  $('exList').innerHTML = EXERCISES.map(e => `<button type="button" class="ex" data-ex="${e.id}" aria-pressed="${S.ex === e.id}">${figure(e.id)}<b>${e.name}</b><span>${e.tip}</span><em>${e.seated ? '可以坐著做' : '需要一張穩固的椅子'}</em></button>`).join('');
+  $('kg').value = S.kg; $('target').value = S.target;
+  for (const id of ['facing', 'voice']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
+  $('recFile').setAttribute('capture', S.facing);
+  const e = byId(S.ex), g = GUIDE[e.id];
+  $('howT').textContent = `${e.name}：${AR_GAME[e.id]}`;
+  $('howSteps').innerHTML = g.steps.map(x => `<li>${x}</li>`).join('');
+  $('howTip').textContent = `小提醒：${g.tip}`;
+  $('goLive').textContent = `開始：${e.name} ${S.target} 下`;
+  $('goRec').textContent = `錄一段「${e.name}」`;
+}
+$('exList').addEventListener('click', ev => { const b = ev.target.closest('[data-ex]'); if (b) { S.ex = b.dataset.ex; saveS(); renderSettings(); } });
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-step]'); if (!b) return;
+  const [k, d] = b.dataset.step.split(':');
+  const lim = k === 'kg' ? [30, 150] : [5, 60];
+  S[k] = Math.max(lim[0], Math.min(lim[1], (+S[k] || 0) + +d)); saveS(); renderSettings();
+});
+for (const k of ['kg', 'target']) $(k).addEventListener('change', () => {
+  const lim = k === 'kg' ? [30, 150] : [5, 60];
+  S[k] = Math.max(lim[0], Math.min(lim[1], Math.round(+$(k).value) || S[k])); saveS(); renderSettings();
+});
+for (const id of ['facing', 'voice']) $(id).addEventListener('click', ev => {
+  const b = ev.target.closest('[data-v]'); if (!b) return;
+  S[id] = id === 'voice' ? +b.dataset.v : b.dataset.v; saveS(); renderSettings();
+});
+
+// 在 Claude 預覽頁裡相機會被擋；放到自己的網站（https）才能即時開相機
+const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
+const fp = document.permissionsPolicy || document.featurePolicy;
+const LIVE = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext && (!inFrame || !!(fp && fp.allowsFeature && fp.allowsFeature('camera')));
+$('goLive').hidden = !LIVE; $('goRec').hidden = LIVE; $('goRec2').hidden = !LIVE;
+$('goNote').textContent = LIVE ? '手機立在 2–3 步外，跟胸口差不多高。' : '這個頁面不能直接開相機：先錄一段運動影片，畫面會一邊播放一邊數次數。放到自己的網站上就能即時計算。';
+
+// ---------- 今日紀錄 ----------
+const EXNAME = Object.fromEntries(EXERCISES.map(e => [e.id, e.name]));
+function renderLog() {
+  const all = store.get('ldd-history-v1', []), t = today();
+  const td = all.filter(r => r.d === t);
+  $('tReps').textContent = td.reduce((s, r) => s + r.reps, 0);
+  $('tKcal').textContent = td.reduce((s, r) => s + r.kcal, 0).toFixed(1);
+  $('tMin').textContent = Math.round(td.reduce((s, r) => s + r.sec, 0) / 60);
+  $('log').innerHTML = all.slice(-6).reverse().map(r => {
+    const d = new Date(r.ts);
+    return `<li><b>${EXNAME[r.ex] || ''} ${r.reps} 下</b><span>${r.kcal.toFixed(1)} 大卡・${mmss(r.sec)}</span><span>${r.d === t ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`} ${pad(d.getHours())}:${pad(d.getMinutes())}</span></li>`;
+  }).join('') || '<li><span>還沒有紀錄，做完一次就會出現在這裡。</span></li>';
+}
+
+// ---------- 載入動作辨識 ----------
+let LM = null, loading = null;
+const setStatus = (t, cls = '') => { $('statusText').textContent = t; $('status').className = cls; const o = $('ovl'); if (o.dataset.wait) o.querySelector('p').textContent = t; };
+async function fetchBytes(url, onP) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} ${r.status}`);
+  const total = +r.headers.get('content-length') || 0;
+  if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onP(got, total); }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+function loadModel() {
+  return loading ||= (async () => {
+    try {
+      const vision = await import('./vision_bundle.js');
+      const prog = (g, t) => setStatus(t ? `下載動作模型 ${Math.round(g / t * 100)}%` : `下載動作模型 ${(g / 1048576).toFixed(1)} MB`);
+      // 自架網站用原始 .task 檔；Claude 頁面不收 .task，改放 base64 文字檔再還原
+      const getTask = () => fetchBytes('models/pose_landmarker_lite.task', prog);
+      const getB64 = async () => {
+        const txt = new TextDecoder().decode(await fetchBytes('models/pose_landmarker_lite.b64.txt', prog)).trim();
+        if (Uint8Array.fromBase64) return Uint8Array.fromBase64(txt);
+        const bin = atob(txt), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u;
+      };
+      let buf;
+      try { buf = await (inFrame ? getB64() : getTask()); } catch { buf = await (inFrame ? getTask() : getB64()); }
+      setStatus('啟動辨識引擎…第一次要等一下');
+      const fs = await vision.FilesetResolver.forVisionTasks(new URL('wasm', location.href).href);
+      const opt = d => ({ baseOptions: { modelAssetBuffer: buf, delegate: d }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      try { LM = await vision.PoseLandmarker.createFromOptions(fs, opt('GPU')); }
+      catch (e) { console.warn('GPU 不可用，改用 CPU', e); LM = await vision.PoseLandmarker.createFromOptions(fs, opt('CPU')); }
+      setStatus('動作辨識已準備好', 'ready');
+      window.__ldd = { ready: true, detector: LM };
+      return LM;
+    } catch (e) {
+      console.error(e); loading = null;
+      setStatus('動作辨識載入失敗，請重新整理再試一次', 'err');
+      window.__ldd = { ready: false, error: String(e) };
+      throw e;
+    }
+  })();
+}
+
+// ---------- 聲音 ----------
+let AC = null, zhVoice = null;
+function unlockAudio() {
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {}
+  try { if (!unlockAudio.done && S.voice) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); unlockAudio.done = 1; } } catch {}
+}
+function ding(hi) {
+  if (!AC) return;
+  try {
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(hi ? 880 : 660, t); o.frequency.exponentialRampToValueAtTime(hi ? 1320 : 990, t + .12);
+    g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .35);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .36);
+  } catch {}
+}
+function say(text) {
+  if (!S.voice || !('speechSynthesis' in window)) return;
+  try {
+    zhVoice = zhVoice || speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^zh/i.test(v.lang)) || null;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; u.rate = 0.95; if (zhVoice) u.voice = zhVoice;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
+// ---------- 運動中 ----------
+const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
+let sess = null;
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+const KEY = { arms: [15, 16], wings: [15, 16], stand: [23, 24, 25, 26], march: [25, 26] };
+
+function show(id) { for (const v of ['home', 'play', 'result']) $(v).hidden = v !== id; window.scrollTo(0, 0); }
+function overlay(html, wait) { const o = $('ovl'); o.innerHTML = html; o.hidden = !html; if (wait) o.dataset.wait = 1; else delete o.dataset.wait; }
+
+function renderTree() {
+  const n = Math.min(sess.target, MAXSLOT), c = sess.count;
+  $('tree').innerHTML = basketSVG(n, Math.min(c, n), Math.max(0, c - n));
+}
+
+async function start(source) {
+  unlockAudio();
+  const ex = byId(S.ex);
+  sess = { ex, target: S.target, kg: S.kg, counter: createCounter(ex.id), count: 0, st: null, mode: source === 'live' ? 'live' : 'file', t0: 0, counting: false, lastVT: -1, stopped: false, celebrated: false, ar: { tg: [], gone: [], parts: [], kneeY: null }, file: source instanceof File ? source : null };
+  $('pName').textContent = ex.name; $('cNum').textContent = '0'; $('cOf').textContent = `/ ${sess.target} 下`;
+  $('cue').textContent = ''; $('sKcal').textContent = '0.0'; $('sAct').textContent = '00:00'; $('pClock').textContent = '00:00';
+  const R = RULES[ex.id]; $('mMark').style.bottom = `${(R.up - R.lo) / (R.hi - R.lo) * 100}%`; $('mFill').style.height = '0';
+  renderTree(); show('play'); sizeCanvas();
+  if (!LM) { overlay(`<p>動作辨識準備中…</p>`, true); try { await loadModel(); } catch { overlay(`<p>動作辨識載入失敗。請確認網路後重新整理頁面。</p><button class="btn" type="button" data-act="home">回首頁</button>`); return; } }
+  if (sess.stopped) return;
+  overlay('');
+  try {
+    if (sess.mode === 'live') {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, width: { ideal: 960 }, height: { ideal: 720 } } });
+      if (sess.stopped) { stream.getTracks().forEach(t => t.stop()); return; }
+      sess.stream = stream; vid.srcObject = stream; vid.muted = true;
+      await vid.play();
+      try { sess.lock = await navigator.wakeLock?.request('screen'); } catch {}
+      loop(); await countdown();
+      if (sess.stopped) return;
+      sess.t0 = performance.now(); sess.counting = true;
+    } else {
+      sess.url = URL.createObjectURL(sess.file);
+      vid.srcObject = null; vid.src = sess.url; vid.muted = true; vid.currentTime = 0;
+      vid.onended = () => finish();
+      await vid.play();
+      sess.counting = true; loop();
+      say(`開始計算${ex.name}`);
+    }
+  } catch (e) {
+    console.error(e);
+    const msg = sess.mode === 'live' ? '開不了相機。請在瀏覽器允許使用相機，或改用「錄影後計算」。' : '這段影片播放不了，請換一段影片再試。';
+    overlay(`<p>${msg}</p><button class="btn" type="button" data-act="home">回首頁</button>`);
+  }
+}
+
+function countdown() {
+  return new Promise(res => {
+    let n = 8; const ex = sess.ex;
+    const g = GUIDE[ex.id];
+    const draw = () => overlay(`<b>${n}</b><p><strong style="color:#ffd34f">${AR_GAME[ex.id]}</strong><br>請讓${ex.need}</p><p style="font-size:19px;text-align:start">${g.steps.map((x, i) => `${i + 1}. ${x}`).join('<br>')}</p>`);
+    draw(); say(`準備。${g.say.join('，')}`);
+    const iv = setInterval(() => {
+      if (sess.stopped) { clearInterval(iv); overlay(''); return res(); }
+      n--; if (n <= 0) { clearInterval(iv); overlay(''); say('開始'); ding(true); return res(); }
+      draw(); if (n <= 3) say(String(n));
+    }, 1000);
+  });
+}
+
+function sizeCanvas() {
+  const r = $('stage').getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+}
+addEventListener('resize', () => sess && !sess.stopped && sizeCanvas());
+
+// ---------- AR：把柑橘放進鏡頭畫面，跟著身體位置走 ----------
+const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打開，摘兩邊的柑橘', stand: '站起來，頭碰到上面的柑橘', march: '膝蓋抬高，踢到柑橘' };
+function arTargets(P) {
+  const id = sess.ex.id, ls = P(11), rs = P(12), lh = P(23), rh = P(24);
+  if (!ls.v || !rs.v) return [];
+  const sw = Math.hypot(ls.x - rs.x, ls.y - rs.y) || 1, mx = (ls.x + rs.x) / 2;
+  const T = lh.v && rh.v ? Math.hypot(mx - (lh.x + rh.x) / 2, (ls.y + rs.y) / 2 - (lh.y + rh.y) / 2) : sw * 1.6;
+  const out = s => Math.sign(s.x - mx) || 1;
+  if (id === 'arms') return [ls, rs].map(s => ({ x: s.x + out(s) * 0.12 * sw, y: s.y - 1.0 * T, r: sw }));
+  if (id === 'wings') return [ls, rs].map(s => ({ x: s.x + out(s) * 1.0 * T, y: s.y - 0.05 * T, r: sw }));
+  if (id === 'stand') {
+    const ks = [P(25), P(26)].filter(k => k.v), n = P(0);
+    if (!ks.length) return [];
+    return [{ x: n.v ? n.x : mx, y: ks.reduce((a, k) => a + k.y, 0) / ks.length - 2.2 * T, r: sw }];
+  }
+  return [[23, 25], [24, 26]].map(([h, k]) => { const H = P(h), K = P(k); return H.v && K.v ? { x: K.x, y: H.y + 0.1 * T, r: sw, knee: k } : null; }).filter(Boolean);
+}
+function drawOrange(x, y, r, glow, gold, scale) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.lineWidth = r * 0.2;
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke();
+  if (glow > 0) { ctx.beginPath(); ctx.arc(0, 0, r * 1.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * glow); ctx.strokeStyle = gold ? '#ffd34f' : '#ffffff'; ctx.stroke(); }
+  const g = ctx.createRadialGradient(-r * .35, -r * .35, r * .1, 0, 0, r);
+  g.addColorStop(0, '#ffd08a'); g.addColorStop(.55, '#ff8a1c'); g.addColorStop(1, '#d86400');
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(r * .35, -r * 1.02, r * .45, r * .2, -0.5, 0, Math.PI * 2); ctx.fillStyle = '#3e9a55'; ctx.fill();
+  ctx.fillStyle = '#6b3d1f'; ctx.fillRect(-r * .06, -r * 1.15, r * .12, r * .25);
+  ctx.restore();
+}
+function arPick(st) {
+  const A = sess.ar; if (!A.tg.length) return;
+  let picks = A.tg.map((_, i) => i);
+  if (sess.ex.id === 'march' && A.tg.length === 2) picks = [A.kneeY[0] < A.kneeY[1] ? 0 : 1];
+  const now = performance.now();
+  for (const i of picks) {
+    const t = A.tg[i]; A.gone[i] = now;
+    for (let k = 0; k < 16; k++) {
+      const a = Math.random() * Math.PI * 2, v = (0.5 + Math.random()) * t.r * 4;
+      A.parts.push({ x: t.x, y: t.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - t.r * 2, life: 1, c: ['#ff8a1c', '#ffd34f', '#7be38f', '#ffffff'][k % 4], s: t.r * (0.12 + Math.random() * 0.12) });
+    }
+    flyToBasket(t.x, t.y);
+  }
+}
+function flyToBasket(x, y) {
+  const r = cv.getBoundingClientRect(), d = cv.width / r.width || 1, b = $('tree').getBoundingClientRect();
+  const sx = r.left + x / d, sy = r.top + y / d, el = document.createElement('div');
+  el.className = 'fly'; el.style.left = `${sx}px`; el.style.top = `${sy}px`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = `translate(${b.left + b.width / 2 - sx}px,${b.top + b.height * .55 - sy}px) scale(.45)`; }));
+  setTimeout(() => el.remove(), 800);
+}
+
+function draw(lm) {
+  const W = cv.width, H = cv.height, vw = vid.videoWidth, vh = vid.videoHeight, now = performance.now();
+  ctx.fillStyle = '#0b2415'; ctx.fillRect(0, 0, W, H);
+  if (!vw) return;
+  const k = Math.min(W / vw, H / vh), dw = vw * k, dh = vh * k, dx = (W - dw) / 2, dy = (H - dh) / 2;
+  const mirror = sess.mode === 'live' && S.facing === 'user';
+  ctx.save();
+  if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(vid, dx, dy, dw, dh);
+  ctx.restore();
+  const A = sess.ar, R = RULES[sess.ex.id], upP = (R.up - R.lo) / (R.hi - R.lo);
+  const prog = sess.st ? sess.st.progress : 0, gold = prog >= upP;
+  if (lm) {
+    const P = i => { const p = lm[i]; let x = dx + p.x * dw; if (mirror) x = W - x; return { x, y: dy + p.y * dh, v: (p.visibility ?? 1) > 0.5 }; };
+    // 淡淡的骨架＋發光的手腳
+    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, W / 160); ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    for (const [a, b] of BONES) { const pa = P(a), pb = P(b); if (pa.v && pb.v) { ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); } }
+    for (const i of KEY[sess.ex.id]) { const q = P(i); if (!q.v) continue;
+      ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(10, W / 50), 0, Math.PI * 2);
+      ctx.fillStyle = gold ? 'rgba(255,211,79,.95)' : 'rgba(255,255,255,.9)'; ctx.fill(); }
+    // 柑橘目標：位置跟著身體，平滑移動
+    const tg = arTargets(P);
+    if (tg.length !== A.tg.length) A.tg = tg.map(t => ({ ...t }));
+    else A.tg.forEach((t, i) => { t.x += (tg[i].x - t.x) * .3; t.y += (tg[i].y - t.y) * .3; t.r += (tg[i].r - t.r) * .3; });
+    A.kneeY = [P(25).y, P(26).y];
+  }
+  // 人不在畫面時，目標留在原處淡出
+  A.tg.forEach((t, i) => {
+    const r = Math.max(16 * (W / 400), t.r * 0.3), since = now - (A.gone[i] || 0);
+    const sc = since < 500 ? 0 : since < 900 ? (since - 500) / 400 : 1;
+    if (sc <= 0) return;
+    const bob = RM ? 0 : Math.sin(now / 400 + i) * r * .08;
+    let glow = prog;
+    if (sess.ex.id === 'march' && A.kneeY) glow = (A.kneeY[i] <= A.kneeY[1 - i] ? prog : 0);
+    ctx.globalAlpha = lm ? 1 : 0.4;
+    drawOrange(t.x, t.y + bob, r, sess.counting ? glow : 0, gold, sc);
+    ctx.globalAlpha = 1;
+  });
+  // 摘到時的碎花
+  const dt = Math.min(.05, (now - (A.lastT || now)) / 1000); A.lastT = now;
+  A.parts = A.parts.filter(q => (q.life -= dt * 1.4) > 0);
+  for (const q of A.parts) {
+    q.vy += 1800 * (W / 800) * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+    ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, q.s, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function loop() {
+  if (!sess || sess.stopped) return;
+  const go = () => {
+    if (!sess || sess.stopped) return;
+    if (vid.readyState >= 2 && vid.currentTime !== sess.lastVT) {
+      sess.lastVT = vid.currentTime;
+      let lm = null;
+      if (LM) { try { const r = LM.detectForVideo(vid, performance.now()); lm = r.landmarks && r.landmarks[0] || null; } catch (e) { console.warn(e); } }
+      if (sess.counting) {
+        const t = sess.mode === 'live' ? (performance.now() - sess.t0) / 1000 : vid.currentTime;
+        onState(sess.counter.update(lm, t, vid.videoWidth / vid.videoHeight || 1), t);
+      }
+      draw(lm);
+      if (window.__ldd) window.__ldd.frames = (window.__ldd.frames || 0) + 1, window.__ldd.lm = !!lm;
+    }
+    loop();
+  };
+  if (sess.mode === 'file' && vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(go);
+  else requestAnimationFrame(go);
+}
+
+function onState(st, t) {
+  sess.st = st;
+  const R = RULES[sess.ex.id], upP = (R.up - R.lo) / (R.hi - R.lo);
+  $('mFill').style.height = `${Math.round(st.progress * 100)}%`;
+  $('meter').classList.toggle('full', st.progress >= upP);
+  const cue = st.cue || (st.count === 0 ? AR_GAME[sess.ex.id] : '');
+  if ($('cue').textContent !== cue) $('cue').textContent = cue;
+  $('pClock').textContent = mmss(t);
+  $('sAct').textContent = mmss(st.active);
+  $('sKcal').textContent = kcal(sess.ex.met, sess.kg, st.active).toFixed(1);
+  if (st.rep) {
+    sess.count = st.count;
+    $('cNum').textContent = st.count;
+    const c = $('cnt'); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit');
+    const p = document.createElement('div'); p.className = 'plus'; p.textContent = '+1'; $('stage').appendChild(p); setTimeout(() => p.remove(), 950);
+    arPick(st); setTimeout(renderTree, 650); ding(false);
+    if (st.count === sess.target && !sess.celebrated) { sess.celebrated = true; say(`${st.count}，達成目標，太棒了！`); confetti(); }
+    else say(String(st.count));
+  }
+}
+
+function confetti() {
+  const cols = ['#ff8a1c', '#ffd34f', '#7be38f', '#ffffff'];
+  for (let i = 0; i < 36; i++) {
+    const d = document.createElement('div'); d.className = 'confetti';
+    d.style.left = `${Math.random() * 100}vw`; d.style.background = cols[i % 4]; d.style.animationDelay = `${Math.random() * .8}s`;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 3600);
+  }
+}
+
+function cleanup() {
+  if (!sess) return;
+  sess.stopped = true;
+  try { vid.pause(); } catch {}
+  vid.onended = null;
+  if (sess.stream) sess.stream.getTracks().forEach(t => t.stop());
+  vid.srcObject = null; vid.removeAttribute('src'); try { vid.load(); } catch {}
+  if (sess.url) URL.revokeObjectURL(sess.url);
+  try { sess.lock && sess.lock.release(); } catch {}
+  try { speechSynthesis.cancel(); } catch {}
+  overlay('');
+}
+
+function finish() {
+  if (!sess || sess.stopped) return;
+  const st = sess.st || { count: 0, active: 0 }, ex = sess.ex, reps = st.count, sec = st.active, kc = kcal(ex.met, sess.kg, sec);
+  cleanup();
+  if (reps > 0) {
+    const all = store.get('ldd-history-v1', []);
+    all.push({ d: today(), ts: Date.now(), ex: ex.id, reps, kcal: +kc.toFixed(2), sec: Math.round(sec) });
+    store.set('ldd-history-v1', all.slice(-200));
+  }
+  const n = stars(reps, sess.target);
+  $('rTitle').textContent = reps === 0 ? '沒關係，再試一次' : n === 3 ? '達成目標！' : '做得真好！';
+  $('rStars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? 'on' : ''}"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="${i < n ? '#ffd34f' : 'none'}" stroke="${i < n ? '#ffd34f' : 'rgba(255,255,255,.5)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('');
+  $('rReps').textContent = reps; $('rKcal').textContent = kc.toFixed(1); $('rTime').textContent = mmss(sec); $('rOrg').textContent = reps;
+  $('rNote').textContent = reps === 0 ? '提醒：請讓身體在畫面裡，動作做大一點、慢一點。' : `${ex.name}以 MET60+ ${ex.met} 估算，體重 ${sess.kg} 公斤；只算持續在動的時間。`;
+  show('result');
+  if (reps > 0) say(`做了${reps}下，大約${kc.toFixed(0) === '0' ? '不到一' : kc.toFixed(0)}大卡`);
+  renderLog();
+}
+
+$('stop').addEventListener('click', () => { if (sess && !sess.counting) { cleanup(); show('home'); renderLog(); } else finish(); });
+$('goLive').addEventListener('click', () => start('live'));
+for (const id of ['goRec', 'goRec2', 'goPick', 'goLive']) $(id).addEventListener('pointerdown', unlockAudio);
+for (const id of ['recFile', 'pickFile']) $(id).addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) start(f); });
+$('again').addEventListener('click', () => { show('home'); if (LIVE) start('live'); else $('recFile').click(); });
+$('home2').addEventListener('click', () => { show('home'); renderLog(); });
+document.addEventListener('click', ev => { if (ev.target.closest('[data-act=home]')) { cleanup(); show('home'); renderLog(); } });
+
+// ---------- 開機 ----------
+function boot(d) {
+  if (d && typeof d === 'object') Object.assign(S, d);
+  demos.push({ svg: $('howFig'), cap: $('howSay'), id: () => S.ex }, { svg: $('dFig'), cap: $('dSay'), id: () => (sess ? sess.ex.id : S.ex) });
+  requestAnimationFrame(demoTick);
+  renderSettings(); renderLog();
+  loadModel().catch(() => {});
+}
+window.claude?.hot?.snapshot?.(() => ({ ...S }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
