@@ -46,7 +46,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="wrap">
     <div>
       <h1><small>友伴做伙</small>樂齡動一動</h1>
-      <p>AR 實境互動運動遊戲：鏡頭畫面裡會長出柑橘，舉手、站起來、抬膝蓋就能摘下來。畫面自動數次數、算大卡，最多 4 人可以一起玩，還有打柑橘、搖果樹小遊戲和苗栗果園之旅。</p>
+      <p class="lead">跟著爺爺奶奶動一動，摘柑橘、裝滿果籃！</p>
+      <p>手機鏡頭自動數次數，最多 4 人一起玩。</p>
       <div id="status" role="status"><i></i><span id="statusText">動作辨識準備中…</span></div>
     </div>
     <svg id="heroArt" viewBox="0 0 330 240" aria-hidden="true"></svg>
@@ -56,22 +57,36 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <style>
 .sec{padding:26px 0 6px}
 .sec h2{font-size:28px;margin-bottom:14px}
-.cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.cats{display:flex;flex-wrap:nowrap;gap:8px;margin:0 calc(-1 * var(--pad,0px)) 14px;padding:2px 0 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;scroll-snap-align:start}
+.cats.more-r{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
 .cats button{min-height:52px;padding:6px 18px;border-radius:999px;border:3px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:20px;font-weight:700}
 .cats button[aria-selected=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .ex .chips{display:flex;flex-wrap:wrap;gap:4px;grid-column:2}
-.ex .chips i{font-style:normal;font-size:14px;font-weight:700;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--leaf2) 14%,transparent);color:var(--leaf2)}
+.ex .chips i{font-style:normal;font-size:16px;font-weight:700;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--leaf2) 14%,transparent);color:var(--leaf2)}
 .exs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
 .ex{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 14px;align-items:center;text-align:start;padding:12px 16px 12px 10px;border-radius:22px;border:3px solid var(--line);background:var(--card);color:inherit}
 .ex svg{grid-row:span 4;width:96px;height:112px}
 .ex b{font-size:25px;font-weight:900}
 .ex span{font-size:17px;color:var(--soft);line-height:1.4}
-.ex em{font-style:normal;font-size:15px;font-weight:700;color:var(--leaf2);justify-self:start}
+.ex em{font-style:normal;font-size:16px;font-weight:700;color:var(--leaf2);justify-self:start}
 .ex em{display:block}
 .ex[aria-pressed=true]{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 16%,var(--card));box-shadow:0 6px 0 var(--orange)}
 .fig .b{animation:flip 2.4s infinite steps(1)}.fig .a{animation:flip 2.4s infinite steps(1) reverse}
 @keyframes flip{0%{opacity:0}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.fig .b{opacity:0}}
+/* 手機：一排兩張，只留人物、名稱和分類，詳細做法看下面的說明 */
+@media(max-width:560px){
+  .exs{grid-template-columns:1fr 1fr;gap:10px}
+  .ex{grid-template-columns:1fr;justify-items:center;text-align:center;gap:2px;padding:10px 6px 12px}
+  .ex svg{grid-row:auto;width:78px;height:90px}
+  .ex b{font-size:22px}
+  .ex>span:not(.chips){display:none}
+  .ex .chips{grid-column:1;justify-content:center}
+  .ex em{justify-self:center}
+}
+.hero .lead{font-size:clamp(22px,5.6vw,28px);font-weight:900;color:#fff;margin-bottom:2px}
 </style>
 <section class="sec">
   <div class="wrap">
@@ -116,6 +131,14 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .hint{margin:8px 0 0;font-size:16px;line-height:1.45;color:var(--soft)}
 .hint:empty{display:none}
 .seg button[aria-pressed=true]{border-color:var(--leaf2);background:var(--leaf2);color:#fff}
+.adv{margin-top:14px;border-radius:22px;background:var(--card)}
+.adv summary{position:relative;min-height:64px;display:block;padding:12px 56px 12px 18px;font-size:21px;font-weight:900;cursor:pointer;list-style:none}
+.adv summary::-webkit-details-marker{display:none}
+.adv summary::after{content:'▾';position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:24px;color:var(--leaf2)}
+.adv[open] summary::after{content:'▴'}
+.adv summary small{display:block;font-size:17px;font-weight:700;color:var(--soft);margin-top:2px}
+.adv .sets{padding:0 10px 12px}
+.adv .set{background:var(--bg)}
 </style>
 <section class="sec">
   <div class="wrap">
@@ -124,10 +147,14 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
       <div class="set"><span>一起玩的人數</span>
         <div class="seg seg4" id="players"><button type="button" data-v="1">1 人</button><button type="button" data-v="2">2 人</button><button type="button" data-v="3">3 人</button><button type="button" data-v="4">4 人</button></div>
         <p class="hint" id="pHint"></p></div>
+      <div class="set" id="tgtSet"><span id="tgtLabel">目標次數</span>
+        <div class="step"><button type="button" data-step="target:-5" aria-label="目標減少">−</button><input id="target" type="number" inputmode="numeric" min="5" max="60" aria-label="目標次數"><small id="tgtU">下</small><button type="button" data-step="target:5" aria-label="目標增加">+</button></div></div>
+    </div>
+    <details class="adv" id="adv">
+      <summary>進階設定<small id="advSum"></small></summary>
+      <div class="sets">
       <div class="set"><span id="kgLabel">體重（算大卡用）</span>
         <div class="step"><button type="button" data-step="kg:-1" aria-label="體重減少">−</button><input id="kg" type="number" inputmode="numeric" min="30" max="150" aria-label="體重公斤"><small>公斤</small><button type="button" data-step="kg:1" aria-label="體重增加">+</button></div></div>
-      <div class="set"><span>目標次數</span>
-        <div class="step"><button type="button" data-step="target:-5" aria-label="目標減少">−</button><input id="target" type="number" inputmode="numeric" min="5" max="60" aria-label="目標次數"><small>下</small><button type="button" data-step="target:5" aria-label="目標增加">+</button></div></div>
       <div class="set"><span>誰來拍</span>
         <div class="seg" id="facing"><button type="button" data-v="user">自己拍<br><small>前鏡頭</small></button><button type="button" data-v="environment">家人幫拍<br><small>後鏡頭</small></button></div></div>
       <div class="set"><span>語音報數</span>
@@ -137,7 +164,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
       <div class="set"><span>先試做，自動調整難度</span>
         <div class="seg" id="calib"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div>
         <p class="hint">開始前先試做幾下，依每個人做得到的幅度調整門檻，關節活動度小的長輩也摘得到柑橘。</p></div>
-    </div>
+      </div>
+    </details>
   </div>
 </section>
 
@@ -145,25 +173,32 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .more{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .more .btn{flex:1 1 240px;min-height:64px;font-size:21px}
 .more p{flex:1 1 100%;margin:0;font-size:18px;color:var(--soft)}
+.gonote{margin:0;font-size:19px;color:var(--soft)}
+.gonote:empty{display:none}
 .go{position:sticky;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 calc(12px + env(safe-area-inset-bottom));margin-top:10px}
 .go .btn{width:100%;min-height:72px;font-size:26px;box-shadow:0 6px 0 #b85500}
 </style>
-<section class="sec">
+<section class="sec" style="padding-bottom:0">
   <div class="wrap">
     <h2>3. 開始</h2>
-    <div class="more">
-      <p id="goNote"></p>
-      <label class="btn ghost" id="goRec2" for="recFile" hidden>錄影後計算</label>
-      <label class="btn ghost" id="goPick" for="pickFile">選手機裡的影片</label>
-    </div>
-    <input type="file" id="recFile" accept="video/*" capture="user" hidden>
-    <input type="file" id="pickFile" accept="video/*" hidden>
+    <p class="gonote" id="goNote"></p>
   </div>
 </section>
 <section class="go">
   <div class="wrap">
     <button class="btn" id="goLive" type="button" hidden>開始運動</button>
     <label class="btn" id="goRec" for="recFile">錄一段運動影片</label>
+  </div>
+</section>
+<section class="sec" style="padding-top:4px">
+  <div class="wrap">
+    <div class="more">
+      <p>其他方式：</p>
+      <label class="btn ghost" id="goRec2" for="recFile" hidden>錄影後計算</label>
+      <label class="btn ghost" id="goPick" for="pickFile">選手機裡的影片</label>
+    </div>
+    <input type="file" id="recFile" accept="video/*" capture="user" hidden>
+    <input type="file" id="pickFile" accept="video/*" hidden>
   </div>
 </section>
 
@@ -182,7 +217,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <section class="sec">
   <div class="wrap">
     <h2>今天的運動</h2>
-    <div class="today"><div><b id="tReps">0</b>下</div><div><b id="tKcal">0</b>大卡</div><div><b id="tMin">0</b>分鐘</div></div>
+    <div class="today"><div><b id="tReps">0</b>顆柑橘</div><div><b id="tKcal">0</b>大卡</div><div><b id="tMin">0</b>分鐘</div></div>
     <p class="teq" id="tEq" hidden></p>
     <ul class="log" id="log"></ul>
   </div>
@@ -206,6 +241,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .notes h3{color:#fff;font-size:21px;margin:16px 0 6px}
 .notes p{margin:0 0 6px;max-width:46em}
 .notes a{color:var(--sun)}
+.calc summary{display:inline-flex;align-items:center;min-height:48px;padding:4px 16px;border-radius:999px;border:2px solid #9fc2a8;color:#fff;font-weight:700;cursor:pointer;list-style:none;margin:4px 0 10px}
+.calc summary::-webkit-details-marker{display:none}
+.calc[open] summary{background:rgba(255,255,255,.12)}
 </style>
 <section class="notes">
   <div class="wrap">
@@ -214,13 +252,16 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <h3>影像不會上傳</h3>
     <p>動作辨識在手機裡進行，影片和畫面都不會傳到任何地方。</p>
     <h3>大卡怎麼算</h3>
-    <p>大卡＝MET60+ × 2.7 × 體重（公斤）× 運動分鐘 ÷ 200。MET60+ 取自 2024 年高齡者身體活動代謝當量表（<a href="https://pacompendium.com/older-adult-compendium/">Older Adult Compendium</a>），以最接近的項目估算：<span id="metList"></span>。只計算持續在做動作的時間，數字是估算值，不是醫療量測。</p>
-    <h3>換算成食物</h3>
+    <p>大卡是依體重、運動時間和動作強度估算的，不是醫療量測；只算持續在做動作的時間。</p>
+    <details class="calc">
+      <summary>看計算方式</summary>
+      <p>大卡＝MET60+ × 2.7 × 體重（公斤）× 運動分鐘 ÷ 200。MET60+ 取自 2024 年高齡者身體活動代謝當量表（<a href="https://pacompendium.com/older-adult-compendium/">Older Adult Compendium</a>），以最接近的項目估算：<span id="metList"></span>。</p>
+      <p>換算成食物：依衛福部國健署「食物代換表」，水果一份 60 大卡（柑橘 1 個、葡萄 13 顆、小番茄約 22 顆），全穀雜糧一份 70 大卡（白吐司薄片 1 片、小蘇打餅乾 3 片、白飯 1/4 碗）。換算只是讓運動量好懂，不是建議吃多少。</p>
+    </details>
     <h3>關於</h3>
     <p>© 2026 台灣台青柑譜共好協會　版權所有</p>
-    <p>姿勢辨識使用 Google MediaPipe（Apache 2.0 授權），人物造型參考協會繪本的爺爺、奶奶。</p>
+    <p>姿勢辨識使用 Google MediaPipe（Apache 2.0 授權），人物造型取自協會繪本的爺爺、奶奶。</p>
     <p id="appV" style="color:#9fc2a8"></p>
-    <p>依衛福部國健署「食物代換表」：水果一份 60 大卡（柑橘 1 個、葡萄 13 顆、小番茄約 22 顆），全穀雜糧一份 70 大卡（白吐司薄片 1 片、小蘇打餅乾 3 片、白飯 1/4 碗）。換算只是讓運動量好懂，不是建議吃多少。</p>
   </div>
 </section>
 </main>
@@ -371,8 +412,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261222-1230';
-const APP_V = '20261222-1230';
+import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261222-2140';
+const APP_V = '20261222-2140';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -576,6 +617,15 @@ function renderSettings() {
   if (!shown.some(e => e.id === S.ex)) S.ex = shown[0].id;
   $('exList').innerHTML = shown.map(e => `<button type="button" class="ex" data-ex="${e.id}" aria-pressed="${S.ex === e.id}">${figure(e.id)}<b>${e.name}</b><span>${e.tip}</span><span class="chips">${e.cats.map(c => `<i>${CN[c]}</i>`).join('')}</span>${e.seated ? '' : '<em>需要一張穩固的椅子</em>'}</button>`).join('');
   $('kg').value = S.kg; $('target').value = S.target;
+  const ex0 = byId(S.ex);
+  $('tgtU').textContent = ex0.unit || '下';
+  $('tgtLabel').textContent = ex0.hold ? `目標（站穩 ${ex0.hold} 秒 1 顆）` : '目標次數';
+  $('tgtSet').hidden = !!ex0.timed;
+  $('advSum').textContent = `${S.kg} 公斤・${S.facing === 'user' ? '前鏡頭' : '後鏡頭'}・語音${+S.voice ? '開' : '關'}・音樂${+S.music ? '開' : '關'}・試做${+S.calib ? '開' : '關'}`;
+  const cl = $('catList'), sel = cl.querySelector('[aria-selected=true]');
+  const fade = () => cl.classList.toggle('more-r', cl.scrollLeft + cl.clientWidth < cl.scrollWidth - 4);
+  if (sel && (sel.offsetLeft < cl.scrollLeft || sel.offsetLeft + sel.offsetWidth > cl.scrollLeft + cl.clientWidth)) cl.scrollLeft = sel.offsetLeft - 8;
+  fade(); cl.onscroll = fade;
   for (const id of ['facing', 'voice', 'players', 'music', 'calib']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
   $('recFile').setAttribute('capture', S.facing);
   const e = byId(S.ex), g = GUIDE[e.id];
@@ -584,7 +634,7 @@ function renderSettings() {
   $('howTip').textContent = `小提醒：${g.tip}`;
   const np = +S.players || 1;
   $('kgLabel').textContent = np > 1 ? '平均體重（算大卡用）' : '體重（算大卡用）';
-  $('pHint').textContent = np > 1 ? `每人目標 ${S.target} 下，全隊一起摘 ${S.target * np} 顆。手機或平板橫放、放遠一點（3–4 步），大家並排、彼此隔一個手臂寬，全部都要入鏡；接電視或投影大家看得更清楚。` : '';
+  $('pHint').textContent = np > 1 ? `每人目標 ${S.target} ${e.unit || '下'}，全隊一起摘 ${S.target * np} 顆。手機或平板橫放、放遠一點（3–4 步），大家並排、彼此隔一個手臂寬，全部都要入鏡；接電視或投影大家看得更清楚。` : '';
   $('goLive').textContent = np > 1 ? `開始：${np} 人一起${e.name}` : e.timed ? `開始：${e.name} ${e.timed} 秒` : e.hold ? `開始：${e.name}（站穩 ${e.hold} 秒 1 顆，共 ${S.target} 顆）` : `開始：${e.name} ${S.target} 下`;
   $('goRec').textContent = `錄一段「${e.name}」`;
 }
