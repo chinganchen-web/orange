@@ -1,5 +1,5 @@
 // 用模擬骨架測試計數邏輯：node tests/logic.test.mjs
-import { createCounter, kcal, stars, foodFor, qty, personalUp } from '../logic.js';
+import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS } from '../logic.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -7,7 +7,7 @@ const noise = s => (rnd() + rnd() + rnd() - 1.5) * s; // 約 ±s
 const AR = 0.75, TORSO = 0.25, ARM = 0.22;
 
 // 依參數產生 33 點；armDeg：手臂與「往下」的夾角；gapL/gapR：膝比髖低多少（軀幹長倍數）
-function pose({ armDeg = 15, gapL = 0.9, gapR = 0.9, wide = false, jitter = 0.004, hideHips = false, lean = 0 }) {
+function pose({ armDeg = 15, gapL = 0.9, gapR = 0.9, wide = false, jitter = 0.004, hideHips = false, lean = 0, hug = false, swingH = null }) {
   const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
   const sY = 0.3, hY = sY + TORSO, put = (i, x, y) => (lm[i] = { x: (x + noise(jitter)) / AR * AR, y: y + noise(jitter), visibility: 0.95 });
   put(11, 0.42, sY); put(12, 0.58, sY);
@@ -20,6 +20,10 @@ function pose({ armDeg = 15, gapL = 0.9, gapR = 0.9, wide = false, jitter = 0.00
   put(13, 0.42 - dx / AR / 2, sY + dy / 2); put(14, 0.58 + dx / AR / 2, sY + dy / 2);
   put(25, 0.45, hY + gapL * TORSO); put(26, 0.55, hY + gapR * TORSO);
   put(27, 0.45, hY + gapL * TORSO + 0.2); put(28, 0.55, hY + gapR * TORSO + 0.2);
+  // 抱球：手腕在胸前、靠近中線，手肘在外側
+  if (hug) { put(15, 0.47, sY + 0.1); put(16, 0.53, sY + 0.1); put(13, 0.40, sY + 0.13); put(14, 0.60, sY + 0.13); }
+  // 甩手：手腕高出髖部 swingH 個軀幹長（往前甩時在身體前方）
+  if (swingH !== null) { put(15, 0.44, hY - swingH * TORSO); put(16, 0.56, hY - swingH * TORSO); put(13, 0.42, sY + 0.12); put(14, 0.58, sY + 0.12); }
   if (lean) for (const i of [11, 12, 13, 14, 15, 16]) lm[i].x += lean * TORSO / AR;
   if (hideHips) for (const i of [23, 24, 25, 26, 27, 28]) lm[i].visibility = 0.1;
   return lm;
@@ -93,6 +97,17 @@ check('個人化：舉得很高不會變難（上限 140）', personalUp('arms',
 check('個人化：幅度太小用下限', personalUp('arms', 70), 100);
 check('個人化：坐站下限 0.48', personalUp('stand', 0.5), 0.48);
 check('個人化門檻 106 可數到只舉 125° 的 6 下', (() => { const c = createCounter('arms', { up: personalUp('arms', 125) }); let st; [...hold(30, { armDeg: 15 }), ...cycles(6, 'armDeg', 15, 125)].forEach((f, i) => (st = c.update(pose(f), i / 30, AR))); return st.count; })(), 6);
+check('站樁：抱球 21 秒＝4 顆（每 5 秒 1 顆）', run('zhuang', [...hold(30, {}), ...hold(21 * 30, { hug: true })]).count, 4);
+check('站樁：只算站穩的時間（約 21 秒）', run('zhuang', [...hold(30, {}), ...hold(21 * 30, { hug: true }), ...hold(90, {})]).active, v => v > 20 && v < 22);
+check('站樁：手放下不算', run('zhuang', hold(20 * 30, {})).count, 0);
+check('站樁：手往兩旁打開（展翅）不算', run('zhuang', hold(20 * 30, { armDeg: 90, wide: true })).count, 0);
+check('站樁：手舉過頭不算', run('zhuang', hold(20 * 30, { armDeg: 165 })).count, 0);
+check('站樁：中途手放下 0.4 秒不中斷', run('zhuang', [...hold(4 * 30, { hug: true }), ...hold(12, {}), ...hold(2 * 30, { hug: true })]).count, 1);
+check('站樁：中途放下 2 秒要重新計', run('zhuang', [...hold(4 * 30, { hug: true }), ...hold(60, {}), ...hold(4 * 30, { hug: true })]).count, 0);
+check('甩手 8 下', run('swing', [...hold(30, { swingH: -0.05 }), ...cycles(8, 'swingH', -0.05, 0.5, 1.8)]).count, 8);
+check('甩手 只甩到 0.2 不算', run('swing', [...hold(30, { swingH: -0.05 }), ...cycles(6, 'swingH', -0.05, 0.2, 1.8)]).count, 0);
+check('甩手 看不到髖部也能數', run('swing', [...hold(30, { swingH: -0.05, hideHips: true }), ...cycles(8, 'swingH', -0.05, 0.5, 1.8, { hideHips: true })]).count, 8);
+check('分類：養生功有站樁和甩手', EXERCISES.filter(e => e.cats.includes('qigong')).map(e => e.id).join() + '|' + CATS.some(c => c.id === 'qigong'), 'zhuang,swing|true');
 check('星星', [stars(0, 10), stars(3, 10), stars(6, 10), stars(10, 10)].join(), '0,1,2,3');
 
 let fail = 0;

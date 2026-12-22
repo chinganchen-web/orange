@@ -357,7 +357,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="stars" id="rStars"></div>
   <div class="rcard" id="rCardBox" hidden><img id="rCard" alt="今日果園大合照"><div class="cacts"><button class="btn" id="rShare" type="button">分享</button><a class="btn ghost" id="rSave" download="友伴做伙樂齡動一動大合照.jpg">存成圖片</a></div><small id="rCardNote"></small></div>
   <div class="grid4">
-    <div><b id="rReps">0</b>下</div>
+    <div><b id="rReps">0</b><span id="rRepsU">下</span></div>
     <div><b id="rKcal">0</b>大卡</div>
     <div><b id="rTime">0:00</b>運動時間</div>
     <div><b id="rOrg">0</b>顆柑橘</div>
@@ -371,8 +371,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261221-2345';
-const APP_V = '20261221-2345';
+import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261222-1230';
+const APP_V = '20261222-1230';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -392,7 +392,7 @@ const LOOK = {
   ama: { skin: '#f8e0d4', shirt: '#9a5a7c', pants: '#5e3255', shoe: '#7a665f', hair: '#b4b7bb' },
   agong: { skin: '#e2b4a2', shirt: '#7fa86e', pants: '#24506e', shoe: '#22304c', hair: '#a5a8ac' },
 };
-const WHO = { arms: 'ama', wings: 'agong', stand: 'agong', march: 'ama', sway: 'ama', reach: 'agong' };
+const WHO = { arms: 'ama', wings: 'agong', stand: 'agong', march: 'ama', sway: 'ama', reach: 'agong', zhuang: 'agong', swing: 'ama' };
 const ln = (pp, w, col) => `<polyline points="${pp}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const r1 = n => Math.round(n * 10) / 10;
 // 一團圓先畫外框再補色，合成一朵有外框的雲（奶奶的捲髮）
@@ -432,12 +432,16 @@ function chara(P, who = 'ama') {
   }
   s += [-1, 1].map(d => `<path d="M${d * 6.8 - 3.6},-47.5 q3.6,-3.4 7.2,0" stroke="${OUT}" stroke-width="2.1" fill="none" stroke-linecap="round"/><ellipse cx="${d * 11.5}" cy="-42" rx="4.2" ry="2.8" fill="#f29a8a" opacity=".6"/>`).join('');
   s += `<ellipse cx="0" cy="-44" rx="1.7" ry="1.3" fill="#c9806e"/><path d="M-3.8,-39.5 q3.8,3.8 7.6,0" stroke="${OUT}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  // 站樁：胸前抱著一顆大柑橘（畫在手臂後面）
+  if (P.ball) s += `<circle cx="0" cy="-22" r="9" fill="#ff8a1c" stroke="${OUT}" stroke-width="2"/><ellipse cx="-3" cy="-25.5" rx="3" ry="2" fill="#ffd08a"/><path d="M0,-31 q3.5,-4 6.5,-2 q-3,2.6 -6.5,2z" fill="#3e9a55" stroke="${OUT}" stroke-width="1"/>`;
   // 手臂（從肩膀出發，跟著身體）
   for (const [d, a, b] of [[-1, P.aL, P.bL], [1, P.aR, P.bR]]) {
     const sx = d * 12.5, sy = -29, ex = sx + d * Math.sin(a * RAD) * 11.5, ey = sy + Math.cos(a * RAD) * 11.5;
     const hx = ex + d * Math.sin((a + b) * RAD) * 10.5, hy = ey + Math.cos((a + b) * RAD) * 10.5;
     const arm = [[sx, sy], [ex, ey], [hx, hy]].map(p => p.map(r1).join(',')).join(' ');
     s += ln(arm, 14, OUT) + ln(arm, 10, L.shirt) + `<circle cx="${r1(hx)}" cy="${r1(hy)}" r="5.6" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`;
+    // 甩手：手旁邊畫兩條擺動線
+    if (P.swoosh) s += `<path d="M${d * 21},2 Q${d * 25},${r1(hy - 4)} ${r1(hx + d * 6)},${r1(hy - 6)}" fill="none" stroke="#ff8a1c" stroke-width="2.4" stroke-dasharray="3.5 3" stroke-linecap="round"/><path d="M${r1(hx + d * 3)},${r1(hy - 10)} l${d * 3},3.5 l${d * -4.5},1.2" fill="none" stroke="#ff8a1c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
   return s + '</g>';
 }
@@ -450,6 +454,8 @@ const POSES = {
   march: [{ ...STAND, aL: 14, aR: 14 }, { ...STAND, kL: 1, aL: 6, aR: 34 }, { ...STAND, aL: 14, aR: 14 }, { ...STAND, kR: 1, aL: 34, aR: 6 }],
   sway: [{ ...SEAT, lean: -13, aL: 6, aR: 16 }, { ...SEAT, lean: 13, aL: 16, aR: 6 }],
   reach: [{ ...SEAT, lean: -5, aL: 140, bL: 18 }, { ...SEAT, lean: 5, aR: 140, bR: 18 }],
+  zhuang: [{ ...STAND, st: 0.9, aL: 40, aR: 40, bL: 210, bR: 210, ball: 1 }, { ...STAND, st: 0.8, aL: 44, aR: 44, bL: 206, bR: 206, ball: 1 }],
+  swing: [{ ...STAND, aL: 6, aR: 6, bL: -4, bR: -4 }, { ...STAND, aL: 23, aR: 23, bL: 267, bR: 267, swoosh: 1 }],
 };
 const GUIDE = {
   arms: { seq: POSES.arms, dur: [2.2, 2.2], say: ['吸氣，慢慢舉高', '吐氣，慢慢放下'],
@@ -494,6 +500,12 @@ function demoTick(ts) {
 }
 GUIDE.sway = { seq: POSES.sway, dur: [1.8, 1.8], say: ['往左傾，頭碰柑橘', '往右傾，頭碰柑橘'],
   steps: ['坐穩，雙手扶在大腿或椅子上', '身體慢慢往一邊傾，頭去碰那邊的柑橘', '回到中間，再往另一邊傾'], tip: '動作慢慢來，覺得頭暈就停下來休息。' };
+GUIDE.zhuang = { seq: POSES.zhuang, dur: [3, 3], say: ['吸氣，雙手抱球', '吐氣，全身放鬆'],
+  steps: ['雙腳和肩膀一樣寬，膝蓋微彎站穩；腳沒力可以坐在椅子前半段做', '雙手在胸前圍一個圓，像抱著一顆大柑橘，手肘往外撐開、肩膀放鬆', '身體不動，慢慢呼吸；每站穩 5 秒就摘下 1 顆柑橘'],
+  tip: '膝蓋不要超過腳尖，也不要憋氣；腳會酸、身體會晃，就坐下來做。' };
+GUIDE.swing = { seq: POSES.swing, dur: [0.9, 0.9], say: ['往後甩', '往前甩'],
+  steps: ['雙腳和肩膀一樣寬站穩，手臂放鬆垂在身體兩邊', '兩手一起往前甩，甩到肚子到胸口的高度', '讓手自然甩回身體後面，再往前甩，跟著音樂輕鬆甩'],
+  tip: '用身體帶手，手臂放鬆不用力；肩膀痛或頭暈就停。坐著做要選沒有扶手的椅子。' };
 GUIDE.reach = { seq: POSES.reach, dur: [1.4, 1.4], say: ['伸手摘左邊', '伸手摘右邊'],
   steps: ['坐穩或站穩，兩邊留出伸手的空間', '看到柑橘冒出來，伸手去碰它', '左右上下都會出現，一分鐘內摘越多越好'], tip: '不用急，一直碰不到的柑橘會自己換到近一點的地方。' };
 const figure = id => { const [a, b] = POSES[id].length > 2 ? [POSES[id][1], POSES[id][3]] : POSES[id], w = WHO[id]; return `<svg class="fig" viewBox="0 -2 120 140" aria-hidden="true"><g class="a">${chara(a, w)}</g><g class="b">${chara(b, w)}</g></svg>`; };
@@ -557,7 +569,7 @@ $('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}�
 const S = Object.assign({ cat: 'all', ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1, music: 1, calib: 1 }, store.get('ldd-settings', {}));
 function saveS() { store.set('ldd-settings', S); }
 function renderSettings() {
-  const CN = { seat: '坐著做', arm: '手臂肩膀', leg: '腿部力量', balance: '平衡', game: '小遊戲' };
+  const CN = Object.fromEntries(CATS.map(c => [c.id, c.name]));
   if (!CATS.some(c => c.id === S.cat)) S.cat = 'all';
   $('catList').innerHTML = CATS.map(c => `<button type="button" role="tab" data-cat="${c.id}" aria-selected="${S.cat === c.id}">${c.name}</button>`).join('');
   const shown = EXERCISES.filter(e => S.cat === 'all' || e.cats.includes(S.cat));
@@ -573,7 +585,7 @@ function renderSettings() {
   const np = +S.players || 1;
   $('kgLabel').textContent = np > 1 ? '平均體重（算大卡用）' : '體重（算大卡用）';
   $('pHint').textContent = np > 1 ? `每人目標 ${S.target} 下，全隊一起摘 ${S.target * np} 顆。手機或平板橫放、放遠一點（3–4 步），大家並排、彼此隔一個手臂寬，全部都要入鏡；接電視或投影大家看得更清楚。` : '';
-  $('goLive').textContent = np > 1 ? `開始：${np} 人一起${e.name}` : e.timed ? `開始：${e.name} ${e.timed} 秒` : `開始：${e.name} ${S.target} 下`;
+  $('goLive').textContent = np > 1 ? `開始：${np} 人一起${e.name}` : e.timed ? `開始：${e.name} ${e.timed} 秒` : e.hold ? `開始：${e.name}（站穩 ${e.hold} 秒 1 顆，共 ${S.target} 顆）` : `開始：${e.name} ${S.target} 下`;
   $('goRec').textContent = `錄一段「${e.name}」`;
 }
 $('catList').addEventListener('click', ev => { const b = ev.target.closest('[data-cat]'); if (b) { S.cat = b.dataset.cat; saveS(); renderSettings(); } });
@@ -621,7 +633,7 @@ function renderLog() {
   $('tMin').textContent = Math.round(td.reduce((s, r) => s + r.sec, 0) / 60);
   $('log').innerHTML = all.slice(-6).reverse().map(r => {
     const d = new Date(r.ts);
-    return `<li><b>${EXNAME[r.ex] || ''} ${r.reps} 下${r.n > 1 ? `（${r.n} 人）` : ''}</b><span>${r.kcal.toFixed(1)} 大卡・${mmss(r.sec)}</span><span>${r.d === t ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`} ${pad(d.getHours())}:${pad(d.getMinutes())}</span></li>`;
+    return `<li><b>${EXNAME[r.ex] || ''} ${r.reps} ${byId(r.ex).unit || '下'}${r.n > 1 ? `（${r.n} 人）` : ''}</b><span>${r.kcal.toFixed(1)} 大卡・${mmss(r.sec)}</span><span>${r.d === t ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`} ${pad(d.getHours())}:${pad(d.getMinutes())}</span></li>`;
   }).join('') || '<li><span>還沒有紀錄，做完一次就會出現在這裡。</span></li>';
 }
 
@@ -753,7 +765,7 @@ const Music = (() => {
 const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
 let sess = null;
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
-const KEY = { arms: [15, 16], wings: [15, 16], stand: [23, 24, 25, 26], march: [25, 26], sway: [0], reach: [15, 16] };
+const KEY = { arms: [15, 16], wings: [15, 16], stand: [23, 24, 25, 26], march: [25, 26], sway: [0], reach: [15, 16], zhuang: [13, 14, 15, 16], swing: [15, 16] };
 const PCOL = ['#ff8a1c', '#3fa9f5', '#ff5fa2', '#8fd14f'];
 const PNAME = ['1號', '2號', '3號', '4號'];
 const isReach = () => sess.ex.id === 'reach';
@@ -761,7 +773,7 @@ const upPosOf = p => { const R = RULES[sess.ex.id]; if (!R) return 1; return ((p
 const mirrored = () => sess.mode === 'live' && S.facing === 'user';
 const teamCount = () => sess.players.reduce((s, p) => s + p.count, 0);
 const pActive = p => (p.st ? p.st.active : 0);
-const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打開，摘兩邊的柑橘', stand: '站起來，頭碰到上面的柑橘', march: '膝蓋抬高，踢到柑橘', sway: '身體左右傾，頭碰兩邊的柑橘', reach: '伸手去碰冒出來的柑橘' };
+const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打開，摘兩邊的柑橘', stand: '站起來，頭碰到上面的柑橘', march: '膝蓋抬高，踢到柑橘', sway: '身體左右傾，頭碰兩邊的柑橘', reach: '伸手去碰冒出來的柑橘', zhuang: '雙手抱住柑橘，站穩 5 秒摘 1 顆', swing: '兩手往前甩，碰到前面的柑橘' };
 
 function show(id) { for (const v of ['home', 'play', 'result']) $(v).hidden = v !== id; window.scrollTo(0, 0); }
 function overlay(html, wait) { const o = $('ovl'); o.innerHTML = html; o.hidden = !html; if (wait) o.dataset.wait = 1; else delete o.dataset.wait; }
@@ -833,7 +845,7 @@ async function start(source) {
   $('play').classList.toggle('group', n > 1);
   $('play').classList.toggle('timed', !!ex.timed);
   $('pName').textContent = n > 1 ? `${ex.name}・${n} 人` : ex.name;
-  $('cNum').textContent = '0'; $('cOf').textContent = n > 1 ? `/ ${sess.target} 顆・全隊` : `/ ${sess.target} ${ex.timed ? '顆' : '下'}`;
+  $('cNum').textContent = '0'; $('cOf').textContent = n > 1 ? `/ ${sess.target} 顆・全隊` : `/ ${sess.target} ${ex.timed ? '顆' : ex.unit || '下'}`;
   $('cue').textContent = ''; $('sFood').textContent = ''; $('sKcal').textContent = '0.0'; $('sAct').textContent = '00:00'; $('pClock').textContent = ex.timed ? mmss(ex.timed) : '00:00';
   $('mMark').style.bottom = `${upPosOf(null) * 100}%`; $('mFill').style.height = '0';
   renderTree(); renderPlayers(); show('play'); sizeCanvas();
@@ -965,6 +977,16 @@ function arTargets(P, B) {
   if (id === 'arms') return [ls, rs].map(s => ({ x: s.x + out(s) * 0.12 * sw, y: s.y - 1.0 * T, r: sw }));
   if (id === 'wings') return [ls, rs].map(s => ({ x: s.x + out(s) * 1.0 * T, y: s.y - 0.05 * T, r: sw }));
   if (id === 'sway') return [-1, 1].map(d => ({ x: mx + d * 0.6 * T, y: my - 0.5 * T, r: sw }));
+  if (id === 'zhuang') {
+    // 抱在兩手中間的一顆大柑橘；手不在時放在胸口前
+    const w = [P(15), P(16)].filter(q => q.v);
+    const hx = w.length === 2 ? (w[0].x + w[1].x) / 2 : mx, hy = w.length === 2 ? (w[0].y + w[1].y) / 2 : my + 0.4 * T;
+    return [{ x: hx, y: Math.min(hy, my + 0.7 * T), r: sw * 1.7 }];
+  }
+  if (id === 'swing') {
+    const lh = P(23), rh = P(24), base = lh.v && rh.v ? (lh.y + rh.y) / 2 : my + T;
+    return [ls, rs].map(s => ({ x: s.x + (mx - s.x) * 0.15, y: base - 0.42 * T, r: sw }));
+  }
   if (id === 'stand') {
     const ks = [P(25), P(26)].filter(k => k.v), nz = P(0);
     if (!ks.length) return [];
@@ -1140,7 +1162,7 @@ function onState(p, st) {
   $('stage').appendChild(plus); setTimeout(() => plus.remove(), 950);
   arPick(p, st); setTimeout(() => { if (sess) { renderTree(); renderPlayers(); } }, 650); ding(false, p.i);
   if (team === sess.target && !sess.celebrated) { sess.celebrated = true; say(sess.n > 1 ? `全隊摘到${team}顆，達成目標，太棒了！` : `${team}，達成目標，太棒了！`); confetti(); }
-  else if (sess.n === 1 && !isReach()) say(String(team));
+  else if (sess.n === 1 && !isReach()) say(sess.ex.hold ? `${team}顆` : String(team));
   else if (team % 10 === 0) say(sess.n > 1 ? `大家一起摘了${team}顆！` : `${team}顆！`);
 }
 
@@ -1259,12 +1281,12 @@ async function finish(snap) {
   const s3 = stars(reps, sess.target);
   $('rTitle').textContent = reps === 0 ? '沒關係，再試一次' : group ? (s3 === 3 ? '全隊達成目標！' : '大家做得真好！') : s3 === 3 ? '達成目標！' : '做得真好！';
   $('rStars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < s3 ? 'on' : ''}"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="${i < s3 ? '#ffd34f' : 'none'}" stroke="${i < s3 ? '#ffd34f' : 'rgba(255,255,255,.5)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('');
-  $('rReps').textContent = reps; $('rKcal').textContent = kc.toFixed(1); $('rTime').textContent = mmss(sec); $('rOrg').textContent = reps;
+  $('rReps').textContent = ex.hold ? reps * ex.hold : reps; $('rRepsU').textContent = ex.hold ? '秒站樁' : '下'; $('rKcal').textContent = kc.toFixed(1); $('rTime').textContent = mmss(sec); $('rOrg').textContent = reps;
   const fe = foodFor(kc);
   $('rEq').hidden = kc < 0.5;
   $('rFoodIcon').innerHTML = foodIcon(fe.food.id, 64); $('rFood').textContent = fe.text; $('rBread').textContent = fe.bread ? `（大約 ${fe.bread}）` : '';
   const best = Math.max(1, ...P.map(p => p.count));
-  $('rPlayers').innerHTML = group ? P.map(p => `<div><i style="background:${PCOL[p.i]}"></i><span>${PNAME[p.i]}</span><u><s style="width:${Math.round(p.count / best * 100)}%;background:${PCOL[p.i]}"></s></u><b>${p.count} 下</b><small>${kcal(ex.met, sess.kg, pActive(p)).toFixed(1)} 大卡</small></div>`).join('') : '';
+  $('rPlayers').innerHTML = group ? P.map(p => `<div><i style="background:${PCOL[p.i]}"></i><span>${PNAME[p.i]}</span><u><s style="width:${Math.round(p.count / best * 100)}%;background:${PCOL[p.i]}"></s></u><b>${p.count} ${ex.unit || '下'}</b><small>${kcal(ex.met, sess.kg, pActive(p)).toFixed(1)} 大卡</small></div>`).join('') : '';
   // 果園之旅
   let jLine = '';
   if (jr) {
@@ -1280,7 +1302,7 @@ async function finish(snap) {
   }
   $('rJourney').hidden = !jr;
   $('rNote').textContent = reps === 0 ? '提醒：請讓身體在畫面裡，動作做大一點、慢一點。'
-    : `${ex.name}以 MET60+ ${ex.met} 估算，${group ? `每人以 ${sess.kg} 公斤計` : `體重 ${sess.kg} 公斤`}；只算持續在動的時間。`;
+    : `${ex.name}以 MET60+ ${ex.met} 估算，${group ? `每人以 ${sess.kg} 公斤計` : `體重 ${sess.kg} 公斤`}；${ex.hold ? '只算雙手抱好、站穩的時間，滿 5 秒才摘 1 顆。' : '只算持續在動的時間。'}`;
   // 成果卡
   $('rCardBox').hidden = true;
   if (snap && reps > 0) {

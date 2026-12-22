@@ -10,12 +10,15 @@ export const EXERCISES = [
   { id: 'march', cats: ['seat', 'leg'], name: '原地踏步', tip: '左右膝蓋輪流抬高，坐著也可以', need: '腰部到膝蓋入鏡', seated: true, met: 3.5, metRef: '0211360 椅子運動' },
   { id: 'sway', cats: ['seat', 'balance', 'game'], name: '搖果樹', tip: '身體慢慢往左、往右傾，頭去碰兩邊的柑橘', need: '上半身和腰部入鏡', seated: true, game: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
   { id: 'reach', cats: ['seat', 'arm', 'balance', 'game'], name: '打柑橘', tip: '伸手去碰畫面裡冒出來的柑橘，左右上下都有', need: '上半身入鏡，兩邊留出伸手的空間', seated: true, game: true, timed: 60, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  // 養生功：站樁以「站穩幾秒」計，每 5 秒 1 顆；甩手以往前甩的次數計。兩者都取太極拳（椅子）2.8，較保守
+  { id: 'zhuang', cats: ['seat', 'balance', 'qigong'], name: '抱球站樁', tip: '雙手在胸前抱一顆大柑橘，站穩不動、慢慢呼吸', need: '上半身入鏡，手肘要看得到', seated: true, hold: 5, unit: '顆', met: 2.8, metRef: '0221160 太極拳（椅子）' },
+  { id: 'swing', cats: ['seat', 'arm', 'qigong'], name: '輕鬆甩手', tip: '兩手一起往前甩、再自然甩回來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0221160 太極拳（椅子）' },
 ];
 
 // 分類：長輩依「怎麼做」或「練哪裡」挑動作
 export const CATS = [
   { id: 'all', name: '全部' }, { id: 'seat', name: '坐著做' }, { id: 'arm', name: '手臂肩膀' },
-  { id: 'leg', name: '腿部力量' }, { id: 'balance', name: '平衡' }, { id: 'game', name: '小遊戲' },
+  { id: 'leg', name: '腿部力量' }, { id: 'balance', name: '平衡' }, { id: 'qigong', name: '養生功' }, { id: 'game', name: '小遊戲' },
 ];
 
 export const byId = id => EXERCISES.find(e => e.id === id) || EXERCISES[0];
@@ -45,10 +48,12 @@ export const RULES = {
   stand: { up: 0.62, down: 0.40, lo: 0.30, hi: 0.72, minGap: 1.0 },
   march: { up: 0.17, down: 0.08, lo: 0.0, hi: 0.28, minGap: 0.35 },
   sway: { up: 0.22, down: 0, lo: 0, hi: 0.3, minGap: 0.5 },
+  swing: { up: 0.30, down: 0.10, lo: -0.05, hi: 0.55, minGap: 0.6 },
+  zhuang: { up: 1, down: 0, lo: 0, hi: 1, grace: 0.8 },
 };
 
 // 個人化難度：試做時做到的最大幅度 × 85% 當門檻，但不低於下限、不高於原本門檻
-export const FLOOR = { arms: 100, wings: 55, stand: 0.48, march: 0.11, sway: 0.12 };
+export const FLOOR = { arms: 100, wings: 55, stand: 0.48, march: 0.11, sway: 0.12, swing: 0.18 };
 export function personalUp(exId, peak) {
   const R = RULES[exId];
   if (!R || !(peak > R.lo)) return R ? R.up : null;
@@ -77,6 +82,38 @@ export function armMetric(lm, ar) {
   const sw = dist(L, R) || 1e-6, ws = [];
   for (const [s, w] of [[L, P(lm, 15, ar)], [R, P(lm, 16, ar)]]) if (ok(w)) ws.push((s.y - w.y) / sw);
   return ws.length ? 90 + mean(ws) * 47 : null; // 手垂下≈20°，舉直≈160°
+}
+
+// 甩手：手腕比髖部高多少（以軀幹長為單位）。垂下≈0，甩到胸口≈0.5；看不到髖時用肩寬估
+export function swingMetric(lm, ar) {
+  const s = [11, 12].map(i => P(lm, i, ar));
+  if (!s.every(ok)) return null;
+  const h = [23, 24].map(i => P(lm, i, ar)), sy = (s[0].y + s[1].y) / 2;
+  const T = h.every(ok) ? Math.hypot((s[0].x + s[1].x - h[0].x - h[1].x) / 2, sy - (h[0].y + h[1].y) / 2) : dist(s[0], s[1]) * 1.6;
+  if (!T) return null;
+  const base = h.every(ok) ? (h[0].y + h[1].y) / 2 : sy + T;
+  const ws = [15, 16].map(i => P(lm, i, ar)).filter(ok).map(w => (base - w.y) / T);
+  return ws.length ? Math.max(...ws) : null;
+}
+
+// 抱球站樁：兩手腕在胸前（肩膀到肚臍之間、不超出肩寬太多），手肘比手腕外側。回傳 0–1 的到位程度
+export function hugMetric(lm, ar) {
+  const s = [11, 12].map(i => P(lm, i, ar));
+  if (!s.every(ok)) return null;
+  const sw = dist(s[0], s[1]); if (!sw) return null;
+  const h = [23, 24].map(i => P(lm, i, ar)), mx = (s[0].x + s[1].x) / 2, my = (s[0].y + s[1].y) / 2;
+  const T = h.every(ok) ? Math.hypot(mx - (h[0].x + h[1].x) / 2, my - (h[0].y + h[1].y) / 2) : sw * 1.6;
+  let score = 0, seen = 0;
+  for (const [e, w] of [[13, 15], [14, 16]]) {
+    const W = P(lm, w, ar), E = P(lm, e, ar);
+    if (!ok(W)) continue;
+    seen++;
+    const hy = (W.y - my) / T, lat = Math.abs(W.x - mx) / sw;
+    let q = (hy >= -0.15 && hy <= 0.8 ? 0.5 : 0) + (lat <= 0.85 ? 0.3 : 0);
+    q += !ok(E) || Math.abs(E.x - mx) >= Math.abs(W.x - mx) - 0.05 * sw ? 0.2 : 0;
+    score += q;
+  }
+  return seen === 2 ? score / 2 : seen ? Math.min(0.5, score) : null;
 }
 
 function torso(lm, ar) {
@@ -112,21 +149,23 @@ export function createCounter(exId, over = {}) {
     if (lm && lm.length) {
       if (exId === 'march') ({ rep, progress, cue, visible } = march(lm, t, ar, dt));
       else if (exId === 'sway') ({ rep, progress, cue, visible } = sway(lm, t, ar));
+      else if (exId === 'zhuang') ({ rep, progress, cue, visible } = hold(lm, t, ar, dt));
       else ({ rep, progress, cue, visible } = single(lm, t, ar));
     }
     if (visible) lost = 0;
     else {
       lost += dt;
       if (lost > 1) cue = !lm || !lm.length ? '找不到人，請到畫面中間'
-        : exId === 'stand' ? '請讓全身入鏡（含膝蓋）' : exId === 'march' || exId === 'sway' ? '請讓腰部入鏡' : '請讓手臂和腰部入鏡';
+        : exId === 'stand' ? '請讓全身入鏡（含膝蓋）' : exId === 'march' || exId === 'sway' ? '請讓腰部入鏡' : exId === 'zhuang' ? '請讓兩隻手和手肘入鏡' : '請讓手臂和腰部入鏡';
     }
-    // 只在持續做動作時累計運動時間（距上一下 8 秒內）
-    if (count > 0 && t - lastRep < 8) active += dt;
+    // 只在持續做動作時累計運動時間（距上一下 8 秒內）；站樁只算站穩的時間
+    if (exId === 'zhuang') { if (phase === 'up') active += dt; }
+    else if (count > 0 && t - lastRep < 8) active += dt;
     return { count, rep, progress, cue, visible, phase, active, metric, side };
   }
 
   function single(lm, t, ar) {
-    const m = exId === 'stand' ? standMetric(lm, ar) : armMetric(lm, ar);
+    const m = exId === 'stand' ? standMetric(lm, ar) : exId === 'swing' ? swingMetric(lm, ar) : armMetric(lm, ar);
     if (m === null) return { visible: false, progress: 0 };
     sm = sm === null ? m : sm * 0.5 + m * 0.5;
     metric = sm;
@@ -139,8 +178,8 @@ export function createCounter(exId, over = {}) {
     if (!armed && phase === 'up' && sm < R.up) phase = 'back';
     const upP = (R.up - R.lo) / (R.hi - R.lo);
     if (phase === 'wait') cue = exId === 'stand' ? '先坐好在椅子上' : '先把手放下來';
-    else if (armed && progress > 0.5 && progress < upP) cue = exId === 'stand' ? '再站直一點' : exId === 'arms' ? '手再舉高一點' : '再打開一點';
-    else if (phase === 'back' && t - lastRep > 1.5) cue = exId === 'stand' ? '慢慢坐回去' : '慢慢放下來';
+    else if (armed && progress > 0.5 && progress < upP) cue = exId === 'stand' ? '再站直一點' : exId === 'arms' ? '手再舉高一點' : exId === 'swing' ? '往前甩高一點' : '再打開一點';
+    else if (phase === 'back' && t - lastRep > 1.5) cue = exId === 'stand' ? '慢慢坐回去' : exId === 'swing' ? '手自然甩回來' : '慢慢放下來';
     return { visible: true, progress, rep, cue };
   }
 
@@ -170,6 +209,34 @@ export function createCounter(exId, over = {}) {
     if (!seen) return { visible: false, progress: 0 };
     phase = legs.some(l => l.up) ? 'up' : 'down';
     return { visible: true, progress, rep, cue: count === 0 && progress < 0.3 ? '膝蓋輪流抬高' : null };
+  }
+
+  // 抱球站樁：到位就累計秒數，每滿 R.step 秒摘 1 顆；短暫跑掉（grace 秒內）不中斷
+  let held = 0, off = 0, still = null;
+  function hold(lm, t, ar, dt) {
+    const q = hugMetric(lm, ar);
+    if (q === null) return { visible: false, progress: 0 };
+    sm = sm === null ? q : sm * 0.6 + q * 0.4;
+    metric = sm;
+    const step = byId(exId).hold || 5;
+    const inPose = sm >= 0.85;
+    off = inPose ? 0 : off + dt;
+    let rep = false, cue = null;
+    if (inPose || (phase === 'up' && off < R.grace)) {
+      phase = 'up';
+      held += dt;
+      if (held >= step) { held -= step; count++; lastRep = t; rep = true; }
+      // 身體晃動：肩膀中點移動的速度
+      const s = [11, 12].map(i => P(lm, i, ar));
+      const c = { x: (s[0].x + s[1].x) / 2, y: (s[0].y + s[1].y) / 2 }, sw = dist(s[0], s[1]) || 1;
+      const v = still && dt ? dist(c, still) / sw / dt : 0;
+      still = c;
+      cue = v > 0.6 ? '身體放鬆，慢慢站穩' : `站穩，慢慢呼吸…還有 ${Math.max(1, Math.ceil(step - held))} 秒`;
+    } else {
+      phase = count ? 'back' : 'wait'; held = 0; still = null;
+      cue = '雙手在胸前抱球，手肘往外撐開';
+    }
+    return { visible: true, progress: clamp(held / step), rep, cue };
   }
 
   // 左右傾：傾到一邊超過門檻算 1 下，要傾到另一邊才算下一下
