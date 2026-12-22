@@ -164,6 +164,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
       <div class="set"><span>先試做，自動調整難度</span>
         <div class="seg" id="calib"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div>
         <p class="hint">開始前先試做幾下，依每個人做得到的幅度調整門檻，關節活動度小的長輩也摘得到柑橘。</p></div>
+      <div class="set"><span>開始前先對準人形</span>
+        <div class="seg" id="align"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div>
+        <p class="hint">畫面上會出現一個人形，坐（站）進去、大小和位置對了才開始，鏡頭比較認得準。</p></div>
       </div>
     </details>
   </div>
@@ -291,6 +294,10 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .meter i{position:absolute;left:0;right:0;bottom:0;height:0;background:#fff;border-radius:13px;transition:height .12s}
 .meter.full i{background:var(--sun)}
 .meter u{position:absolute;left:-4px;right:-4px;height:4px;background:var(--orange)}
+.skipal{position:absolute;left:50%;top:12px;transform:translateX(-50%);min-height:56px;padding:6px 28px;font-size:21px;background:rgba(255,255,255,.92);color:var(--leaf)}
+.skipal[hidden]{display:none}
+#play.aligning .cnt,#play.aligning .meter,#play.aligning .demo{visibility:hidden}
+#play.aligning .cue{font-size:clamp(22px,3.8vh,30px)}
 .demo{position:absolute;right:12px;top:12px;width:min(32%,190px);background:rgba(255,255,255,.94);border-radius:20px;padding:4px 6px 8px;text-align:center;color:var(--leaf);box-shadow:0 6px 0 rgba(0,0,0,.25)}
 .demo small{display:block;font-size:14px;font-weight:900;letter-spacing:.1em;color:#b85500}
 .demo svg{display:block;width:100%;height:auto}
@@ -311,6 +318,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="meter" id="meter" aria-hidden="true"><i id="mFill"></i><u id="mMark"></u></div>
   <div class="demo" aria-hidden="true"><small>跟我做</small><svg id="dFig" viewBox="0 -2 120 140"></svg><p id="dSay"></p></div>
   <div class="cue" id="cue" aria-live="polite"></div>
+  <button class="btn ghost skipal" id="skipAlign" type="button" hidden>直接開始</button>
   <div class="ovl" id="ovl" hidden></div>
 </div>
 
@@ -412,8 +420,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261222-2140';
-const APP_V = '20261222-2140';
+import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261222-2215';
+const APP_V = '20261222-2215';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -607,7 +615,7 @@ $('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(
 $('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}）`).join('、');
 
 // ---------- 設定 ----------
-const S = Object.assign({ cat: 'all', ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1, music: 1, calib: 1 }, store.get('ldd-settings', {}));
+const S = Object.assign({ cat: 'all', ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1, music: 1, calib: 1, align: 1 }, store.get('ldd-settings', {}));
 function saveS() { store.set('ldd-settings', S); }
 function renderSettings() {
   const CN = Object.fromEntries(CATS.map(c => [c.id, c.name]));
@@ -621,12 +629,12 @@ function renderSettings() {
   $('tgtU').textContent = ex0.unit || '下';
   $('tgtLabel').textContent = ex0.hold ? `目標（站穩 ${ex0.hold} 秒 1 顆）` : '目標次數';
   $('tgtSet').hidden = !!ex0.timed;
-  $('advSum').textContent = `${S.kg} 公斤・${S.facing === 'user' ? '前鏡頭' : '後鏡頭'}・語音${+S.voice ? '開' : '關'}・音樂${+S.music ? '開' : '關'}・試做${+S.calib ? '開' : '關'}`;
+  $('advSum').textContent = `${S.kg} 公斤・${S.facing === 'user' ? '前鏡頭' : '後鏡頭'}・語音${+S.voice ? '開' : '關'}・音樂${+S.music ? '開' : '關'}・試做${+S.calib ? '開' : '關'}・對準人形${+S.align ? '開' : '關'}`;
   const cl = $('catList'), sel = cl.querySelector('[aria-selected=true]');
   const fade = () => cl.classList.toggle('more-r', cl.scrollLeft + cl.clientWidth < cl.scrollWidth - 4);
   if (sel && (sel.offsetLeft < cl.scrollLeft || sel.offsetLeft + sel.offsetWidth > cl.scrollLeft + cl.clientWidth)) cl.scrollLeft = sel.offsetLeft - 8;
   fade(); cl.onscroll = fade;
-  for (const id of ['facing', 'voice', 'players', 'music', 'calib']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
+  for (const id of ['facing', 'voice', 'players', 'music', 'calib', 'align']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
   $('recFile').setAttribute('capture', S.facing);
   const e = byId(S.ex), g = GUIDE[e.id];
   $('howT').textContent = `${e.name}：${AR_GAME[e.id]}`;
@@ -650,7 +658,7 @@ for (const k of ['kg', 'target']) $(k).addEventListener('change', () => {
   const lim = k === 'kg' ? [30, 150] : [5, 60];
   S[k] = Math.max(lim[0], Math.min(lim[1], Math.round(+$(k).value) || S[k])); saveS(); renderSettings();
 });
-for (const id of ['facing', 'voice', 'players', 'music', 'calib']) $(id).addEventListener('click', ev => {
+for (const id of ['facing', 'voice', 'players', 'music', 'calib', 'align']) $(id).addEventListener('click', ev => {
   const b = ev.target.closest('[data-v]'); if (!b) return;
   S[id] = id === 'facing' ? b.dataset.v : +b.dataset.v; saveS(); renderSettings();
 });
@@ -914,7 +922,9 @@ async function start(source) {
       await vid.play();
       try { sess.lock = await navigator.wakeLock?.request('screen'); } catch {}
       Music.start();
-      loop(); await countdown();
+      loop();
+      if (+S.align) { await alignPhase(); if (sess.stopped) return; }
+      await countdown();
       if (sess.stopped) return;
       sess.players.sort((a, b) => (a.cx ?? 9) - (b.cx ?? 9)).forEach((p, i) => (p.i = i));
       renderPlayers();
@@ -941,9 +951,122 @@ async function start(source) {
   }
 }
 
+// ---------- 對準人形 ----------
+// 人形輪廓（寬 100）：站姿高 200、坐姿高 170；頭在 (50,20)，肩膀約 y=45、髖部 y=100
+const SIL = {
+  stand: { h: 200, d: 'M43 35 L43 41 C30 42 22 44 20 52 L14 104 Q15 112 21 110 L27 62 L29 100 L31 192 Q31 197 38 197 L45 197 Q48 197 48 192 L49 112 L51 112 L52 192 Q52 197 55 197 L62 197 Q69 197 69 192 L71 100 L73 62 L79 110 Q85 112 86 104 L80 52 C78 44 70 42 57 41 L57 35 Z' },
+  seat: { h: 170, d: 'M43 35 L43 41 C30 42 22 44 20 52 L14 104 Q15 112 21 110 L27 62 L29 100 L24 114 L27 160 Q27 166 34 166 L44 166 Q47 166 47 161 L48 116 L52 116 L53 161 Q53 166 56 166 L66 166 Q73 166 73 160 L76 114 L71 100 L73 62 L79 110 Q85 112 86 104 L80 52 C78 44 70 42 57 41 L57 35 Z' },
+};
+const silKind = id => (POSES[id][0].ch > .5 ? 'seat' : 'stand');
+const SILP = {};
+function alignSlots(G) {
+  const kind = silKind(sess.ex.id), sh = SIL[kind], n = sess.n, slotW = G.dw / n;
+  const figH = Math.min(G.dh * .86, slotW * .92 * sh.h / 100), sc = figH / sh.h, y0 = G.dy + (G.dh - figH) / 2;
+  return Array.from({ length: n }, (_, i) => {
+    const cx = G.dx + slotW * (i + .5);
+    return { i, kind, sc, x0: cx - 50 * sc, y0, cx, w: slotW, fw: 100 * sc, figH, sy: y0 + 45 * sc, T: 55 * sc };
+  });
+}
+const ALMSG = {
+  in: k => (k === 'seat' ? '請坐到人形裡' : '請站到人形裡'),
+  hips: () => '往後退一點，讓腰部也入鏡',
+  knees: () => '往後退一點，讓膝蓋也入鏡',
+  near: () => '再靠近手機一點',
+  back: () => '離手機遠一點',
+  right: () => (mirrored() ? '往右邊移一點' : '請往畫面右邊移一點'),
+  left: () => (mirrored() ? '往左邊移一點' : '請往畫面左邊移一點'),
+  sit: () => '請坐好；已經坐好的話，手機放高一點',
+  low: () => '手機放低一點，跟胸口差不多高',
+};
+function checkAlign(poses, G) {
+  const slots = alignSlots(G), legs = sess.ex.id === 'stand' || sess.ex.id === 'march';
+  // 左右位置用髖部中點判斷（身體左右傾時肩膀會動，髖部比較穩）
+  const bodies = poses.map(lm => { const P = mapper(lm, G), B = bodyFrame(P), lh = P(23), rh = P(24); return { P, B, hx: B && lh.v && rh.v ? (lh.x + rh.x) / 2 : B && B.mx }; }).filter(b => b.B), used = new Set();
+  return slots.map(s => {
+    let best = -1, bd = Infinity;
+    bodies.forEach((b, j) => { const d = Math.abs(b.hx - s.cx); if (!used.has(j) && d < bd) { bd = d; best = j; } });
+    if (best < 0 || bd > s.w * .6) return { ...s, ok: false, why: 'in' };
+    used.add(best);
+    const { P, B, hx } = bodies[best], bad = why => ({ ...s, ok: false, why });
+    if (!P(23).v || !P(24).v) return bad('hips');
+    if (legs && !P(25).v && !P(26).v) return bad('knees');
+    const r = B.T / s.T;
+    if (r < .72) return bad('near');
+    if (r > 1.38) return bad('back');
+    const dx = hx - s.cx;
+    if (Math.abs(dx) > s.fw * .16) return bad(dx < 0 ? 'right' : 'left');
+    if (s.kind === 'seat') { const dy = B.my - s.sy; if (dy < -s.figH * .14) return bad('sit'); if (dy > s.figH * .16) return bad('low'); }
+    return { ...s, ok: true };
+  });
+}
+function drawSilhouettes(G) {
+  const al = sess.al; if (!al) return;
+  const now = performance.now(), hold = sess.okSince ? Math.min(1, (now - sess.okSince) / 1500) : 0;
+  for (const s of al) {
+    const path = SILP[s.kind] || (SILP[s.kind] = (() => { const p = new Path2D(SIL[s.kind].d); p.moveTo(65, 20); p.arc(50, 20, 15, 0, Math.PI * 2); return p; })());
+    ctx.save(); ctx.translate(s.x0, s.y0); ctx.scale(s.sc, s.sc);
+    const lw = Math.max(4, G.W / 140) / s.sc;
+    if (s.kind === 'seat') {
+      // 淡淡的椅子，提醒要坐著
+      ctx.fillStyle = 'rgba(255,255,255,.18)';
+      ctx.beginPath(); ctx.roundRect(14, 50, 72, 54, 8); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(10, 100, 80, 9, 4); ctx.fill();
+      ctx.fillRect(14, 109, 6, 57); ctx.fillRect(80, 109, 6, 57);
+    }
+    ctx.fillStyle = s.ok ? 'rgba(91,227,125,.22)' : 'rgba(255,255,255,.12)'; ctx.fill(path);
+    ctx.lineJoin = 'round'; ctx.lineWidth = lw * 2.2; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.setLineDash([]); ctx.stroke(path);
+    ctx.lineWidth = lw; ctx.strokeStyle = s.ok ? '#5be37d' : '#ffffff';
+    ctx.setLineDash(s.ok ? [] : [14 / s.sc * (G.W / 700), 10 / s.sc * (G.W / 700)]);
+    ctx.lineDashOffset = s.ok ? 0 : -(now / 40) / s.sc; ctx.stroke(path); ctx.setLineDash([]);
+    ctx.restore();
+    if (sess.n > 1) {
+      const r = Math.max(16, s.fw * .14);
+      ctx.beginPath(); ctx.arc(s.cx, s.y0 - r * .2, r, 0, Math.PI * 2); ctx.fillStyle = s.ok ? '#5be37d' : PCOL[s.i]; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(r * 1.1)}px "Noto Sans TC",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(s.i + 1), s.cx, s.y0 - r * .15);
+    }
+  }
+  if (hold > 0) {
+    // 全部對好時，底部的進度條慢慢填滿
+    const bw = Math.min(G.dw * .6, 420 * (G.W / 700)), bh = Math.max(10, G.W / 70), bx = (G.W - bw) / 2, by = G.dy + G.dh - bh * 2.2;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#5be37d'; ctx.fillRect(bx, by, bw * hold, bh);
+  }
+}
+function alignPhase() {
+  return new Promise(res => {
+    const kind = silKind(sess.ex.id), verb = kind === 'seat' ? '坐' : '站';
+    sess.phase = 'align'; sess.okSince = 0; sess.al = null; sess.alMsg = ''; sess.alSaid = 0; sess.alT0 = performance.now();
+    sess.alignDone = skipped => {
+      sess.alignDone = null; sess.al = null; sess.phase = 'prep';
+      $('skipAlign').hidden = true; $('play').classList.remove('aligning'); $('cue').textContent = '';
+      if (!skipped && !sess.stopped) { say('很好，位置對了'); ding(true); }
+      res();
+    };
+    $('play').classList.add('aligning'); $('skipAlign').hidden = false;
+    $('cue').textContent = sess.n > 1 ? `請大家${verb}進畫面上的人形裡` : `請${verb}進畫面上的人形裡`;
+    say(sess.n > 1 ? `請大家各自${verb}進畫面上的人形裡，對好了就會開始` : `請${verb}進畫面上的人形裡，對好了就會開始`);
+    if (window.__ldd) window.__ldd.aligned = false;
+  });
+}
+function alignTick(poses, G, now) {
+  const al = sess.al = checkAlign(poses, G), okN = al.filter(s => s.ok).length;
+  if (okN === al.length) {
+    if (!sess.okSince) sess.okSince = now;
+    $('cue').textContent = '很好，保持不動…';
+    if (now - sess.okSince >= 1500) { if (window.__ldd) window.__ldd.aligned = true; sess.alignDone(false); }
+    return;
+  }
+  sess.okSince = 0;
+  const f = al.find(s => !s.ok), msg = ALMSG[f.why](f.kind);
+  const txt = al.length > 1 ? `${f.i + 1} 號：${msg}（${okN}／${al.length}）` : msg;
+  if ($('cue').textContent !== txt) $('cue').textContent = txt;
+  if (msg !== sess.alMsg && now - sess.alSaid > 3500 && now - sess.alT0 > 2500) { sess.alMsg = msg; sess.alSaid = now; say(al.length > 1 ? `${f.i + 1}號，${msg}` : msg); }
+}
+$('skipAlign').addEventListener('click', () => sess && sess.alignDone && sess.alignDone(true));
+
 function countdown() {
   return new Promise(res => {
-    let k = sess.n > 1 ? 10 : 8; const ex = sess.ex, g = GUIDE[ex.id];
+    let k = +S.align ? (sess.n > 1 ? 6 : 5) : (sess.n > 1 ? 10 : 8); const ex = sess.ex, g = GUIDE[ex.id];
     const draw = () => overlay(`<b>${k}</b><p><strong style="color:#ffd34f">${AR_GAME[ex.id]}</strong><br>請讓${ex.need}${sess.n > 1 ? `<br>大家並排，彼此隔一個手臂寬，${sess.n} 個人都要入鏡（已看到 ${Math.min(sess.seenN, sess.n)} 人）` : ''}</p><p style="font-size:19px;text-align:start">${g.steps.map((x, i) => `${i + 1}. ${x}`).join('<br>')}</p>`);
     draw(); say(sess.n > 1 ? `準備，大家並排站好。${g.say.join('，')}` : `準備。${g.say.join('，')}`);
     const iv = setInterval(() => {
@@ -1119,18 +1242,20 @@ function draw(got, G) {
   if (mir) { ctx.translate(W, 0); ctx.scale(-1, 1); }
   ctx.drawImage(vid, dx, dy, dw, dh);
   ctx.restore();
+  if (sess.phase === 'align') drawSilhouettes(G);
   sess.players.forEach((pl, n) => {
     const lm = got[n], A = pl.ar, col = group ? PCOL[pl.i] : '#ffffff', prog = pl.st ? pl.st.progress : 0, upP = isReach() ? 0.92 : upPosOf(pl);
     const glowBase = isReach() ? prog : Math.min(1, prog / upP), gold = prog >= upP;
     if (lm) {
       const P = pl.P;
-      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, W / (group ? 220 : 160)); ctx.strokeStyle = group ? col : 'rgba(255,255,255,.55)';
+      const tint = group && sess.phase !== 'align';
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, W / (group ? 220 : 160)); ctx.strokeStyle = tint ? col : 'rgba(255,255,255,.55)';
       ctx.globalAlpha = group ? .75 : 1;
       for (const [a, b] of BONES) { const pa = P(a), pb = P(b); if (pa.v && pb.v) { ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); } }
       ctx.globalAlpha = 1;
       for (const i of KEY[sess.ex.id]) { const q = P(i); if (!q.v) continue;
         ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(10, W / (group ? 70 : 50)), 0, Math.PI * 2);
-        ctx.fillStyle = gold ? 'rgba(255,211,79,.95)' : group ? col : 'rgba(255,255,255,.9)'; ctx.fill(); }
+        ctx.fillStyle = gold ? 'rgba(255,211,79,.95)' : tint ? col : 'rgba(255,255,255,.9)'; ctx.fill(); }
       const B = pl.B;
       if (B) {
         if (!isReach()) {
@@ -1139,7 +1264,7 @@ function draw(got, G) {
           else A.tg.forEach((t, i) => { t.x += (tg[i].x - t.x) * .3; t.y += (tg[i].y - t.y) * .3; t.r += (tg[i].r - t.r) * .3; });
         }
         A.kneeY = [P(25).y, P(26).y]; A.nose = P(0).v ? P(0) : null;
-        if (group) {
+        if (tint) {
           const r = Math.max(18 * (W / 600), B.sw * .32);
           ctx.beginPath(); ctx.arc(B.mx, B.cy, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = r * .14; ctx.strokeStyle = '#fff'; ctx.stroke();
           ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(r * .95)}px "Noto Sans TC",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1148,7 +1273,7 @@ function draw(got, G) {
         }
       }
     }
-    A.tg.forEach((t, i) => {
+    if (sess.phase !== 'align') A.tg.forEach((t, i) => {
       const r = Math.max(16 * (W / 400) / (group ? 1.6 : 1), t.r * 0.3), since = now - (A.gone[i] || 0);
       const sc = since < 500 ? 0 : since < 900 ? (since - 500) / 400 : 1;
       if (sc <= 0) return;
@@ -1184,6 +1309,7 @@ function loop() {
       const got = assign(poses, now);
       sess.players.forEach((p, k) => { p.P = got[k] ? mapper(got[k], G) : null; p.B = p.P ? bodyFrame(p.P) : null; });
       const ar = vid.videoWidth / vid.videoHeight || 1;
+      if (sess.phase === 'align') alignTick(poses, G, now);
       if (sess.phase === 'calib') sess.players.forEach((p, k) => { if (p.calCounter) { const st = p.calCounter.update(got[k], (now - (sess.calT0 || (sess.calT0 = now))) / 1000, ar); p.st = st; if (st.visible) p.calMax = Math.max(p.calMax, st.metric); } });
       if (sess.counting) {
         const t = sess.mode === 'live' ? (now - sess.t0) / 1000 : vid.currentTime;
@@ -1280,6 +1406,7 @@ function takePhoto() {
 function cleanup() {
   if (!sess) return;
   sess.stopped = true;
+  if (sess.alignDone) sess.alignDone(true);
   Music.stop();
   try { vid.pause(); } catch {}
   vid.onended = null;
