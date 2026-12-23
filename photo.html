@@ -18,6 +18,7 @@ img{display:block;width:100%;border-radius:18px;-webkit-touch-callout:default}
 <button class="btn" id="share" hidden>傳到 LINE 或存起來</button>
 <a class="btn ghost" id="save" download="友伴做伙樂齡動一動大合照.jpg">存成圖片</a>
 <p>也可以按住照片，選「儲存」。</p>
+<a class="btn ghost" id="ext" hidden>存不了？改用瀏覽器打開</a>
 <p><small>雲端的照片只保留幾天，請記得先存起來。照片裡有其他人，分享前請先問過大家。</small></p></div>
 <button class="btn" id="retry" hidden>再試一次</button>
 <p><small>© 2026 台灣台青柑譜共好協會</small></p>
@@ -25,7 +26,7 @@ img{display:block;width:100%;border-radius:18px;-webkit-touch-callout:default}
 import { endpoint } from './cloud.js';
 const $ = id => document.getElementById(id);
 async function load() {
-  const m = location.hash.match(/^#([\w-]{20,120})\/([\w-]{20,80})$/);
+  const m = (location.hash || `#${new URLSearchParams(location.search).get('p') || ''}`).match(/^#([\w-]{20,120})\/([\w-]{20,80})$/);
   if (!m) { $('msg').textContent = '這個連結不完整，請重新掃一次 QR Code。'; return; }
   $('msg').textContent = '照片下載中，請稍等…'; $('retry').hidden = true;
   try {
@@ -38,5 +39,7 @@ async function load() {
     if (navigator.canShare && navigator.canShare({ files: [file] })) { $('share').hidden = false; $('share').onclick = () => navigator.share({ files: [file] }).catch(() => {}); }
   } catch { $('msg').textContent = '照片下載失敗，請檢查網路。'; $('retry').hidden = false; }
 }
+// 在 LINE 裡掃碼時，存圖常會沒反應：給一個改用手機瀏覽器打開的按鈕
+if (/\bLine\//i.test(navigator.userAgent)) { $('ext').hidden = false; $('ext').href = `${location.pathname}?openExternalBrowser=1&p=${location.hash.slice(1)}`; }
 $('retry').onclick = load; addEventListener('hashchange', () => location.reload()); load();
 </script></body></html>

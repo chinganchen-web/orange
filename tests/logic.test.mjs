@@ -1,5 +1,5 @@
 // 用模擬骨架測試計數邏輯：node tests/logic.test.mjs
-import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS } from '../logic.js';
+import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS, BROCADE } from '../logic.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -107,7 +107,44 @@ check('站樁：中途放下 2 秒要重新計', run('zhuang', [...hold(4 * 30, 
 check('甩手 8 下', run('swing', [...hold(30, { swingH: -0.05 }), ...cycles(8, 'swingH', -0.05, 0.5, 1.8)]).count, 8);
 check('甩手 只甩到 0.2 不算', run('swing', [...hold(30, { swingH: -0.05 }), ...cycles(6, 'swingH', -0.05, 0.2, 1.8)]).count, 0);
 check('甩手 看不到髖部也能數', run('swing', [...hold(30, { swingH: -0.05, hideHips: true }), ...cycles(8, 'swingH', -0.05, 0.5, 1.8, { hideHips: true })]).count, 8);
-check('分類：養生功有站樁和甩手', EXERCISES.filter(e => e.cats.includes('qigong')).map(e => e.id).join() + '|' + CATS.some(c => c.id === 'qigong'), 'zhuang,swing|true');
+check('分類：養生功有站樁和甩手', EXERCISES.filter(e => e.cats.includes('qigong')).map(e => e.id).join() + '|' + CATS.some(c => c.id === 'qigong'), 'brocade,zhuang,swing|true');
+// ---------- 八段錦 ----------
+// a：左右手 [往外, 往下]（以軀幹長為單位，相對肩膀）；turn 鼻子偏移（肩寬）；bend 往前彎的角度；heel 站著腳跟抬高；kneeUp 坐著腳跟抬高
+function bpose({ L = [0.05, 0.95], R = [0.05, 0.95], turn = 0, bend = 0, heel = 0, kneeUp = 0, lean = 0 }) {
+  const T = 0.25, sw = 0.16, hY = 0.6 - heel * T, sY = hY - T * Math.cos(bend * Math.PI / 180), n = () => (Math.random() - .5) * 0.004;
+  const lm = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility: .9 })), put = (i, x, y) => lm[i] = { x: .5 + (x + n()) / AR, y: y + n(), visibility: .95 };
+  const lx = lean * T;
+  put(11, -sw / 2 + lx, sY); put(12, sw / 2 + lx, sY); put(23, -.05, hY); put(24, .05, hY);
+  put(7, -.035 + lx, sY - .09); put(8, .035 + lx, sY - .09); put(0, turn * sw + lx, sY - .08);
+  put(15, -sw / 2 + lx - L[0] * T, sY + L[1] * T); put(16, sw / 2 + lx + R[0] * T, sY + R[1] * T);
+  put(13, -sw / 2 + lx - L[0] * T / 2, sY + L[1] * T / 2); put(14, sw / 2 + lx + R[0] * T / 2, sY + R[1] * T / 2);
+  put(25, -.05, .8 - kneeUp * T); put(26, .05, .8 - kneeUp * T);
+  return lm;
+}
+const mix = (a, b, k) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(q => { const d = q === 'L' || q === 'R' ? [0.05, 0.95] : 0, x = a[q] ?? d, y = b[q] ?? d; return [q, Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * k) : x + (y - x) * k]; }));
+const FORM = [
+  [{}, { L: [0.1, -0.95], R: [0.1, -0.95] }], [{ L: [-0.2, 0.2], R: [-0.2, 0.2] }, { L: [0.95, 0], R: [-0.1, 0.05] }, { L: [-0.1, 0.05], R: [0.95, 0] }],
+  [{}, { L: [0.1, -0.95] }, { R: [0.1, -0.95] }], [{}, { turn: .22 }, { turn: -.22 }], [{}, { lean: .22 }, { lean: -.22 }],
+  [{}, { bend: 38, L: [0, 1.2], R: [0, 1.2] }], [{ L: [0, .8], R: [0, .8] }, { L: [-.1, .1], R: [0, .8] }, { L: [0, .8], R: [-.1, .1] }], [{}, { heel: .09 }],
+];
+function brun(f, moves, n, k = 1, fps = 30, sec = 3) {
+  const c = createCounter('brocade'); c.setForm(f); let st, t = 0;
+  for (let i = 0; i < fps; i++, t += 1 / fps) st = c.update(bpose(moves[0]), t, AR);
+  for (let r = 0; r < n; r++) { const to = moves[1 + r % (moves.length - 1)]; for (let i = 0; i < sec * fps; i++, t += 1 / fps) st = c.update(bpose(mix(moves[0], to, k * (1 - Math.cos(2 * Math.PI * i / (sec * fps))) / 2)), t, AR); }
+  return st.count;
+}
+BROCADE.forEach((F, f) => {
+  check(`八段錦第 ${f + 1} 式 ${F.name}：做 ${F.reps} 下數 ${F.reps}（多做 2 下不多算）`, brun(f, FORM[f], F.reps + 2), F.reps);
+  check(`八段錦第 ${f + 1} 式：每秒 8 格也數得到`, brun(f, FORM[f], F.reps, 1, 8), F.reps);
+  check(`八段錦第 ${f + 1} 式：每秒只有 4 格也數得到`, brun(f, FORM[f], F.reps, 1, 4), F.reps);
+  check(`八段錦第 ${f + 1} 式：坐著不動 20 秒不算`, brun(f, [FORM[f][0], FORM[f][0]], 7), 0);
+  check(`八段錦第 ${f + 1} 式：只做三成不算`, brun(f, FORM[f], F.reps, .3), 0);
+});
+check('八段錦第 3 式：兩手一起舉不算單舉', brun(2, FORM[0], 4), 0);
+check('八段錦第 2 式：兩手一起打開不算開弓', brun(1, [{}, { L: [0.95, 0], R: [0.95, 0] }], 4), 0);
+check('八段錦第 8 式：坐著抬腳跟也算', brun(7, [{}, { kneeUp: .09 }], 7), 7);
+check('八段錦：只有一邊能動也能完成', brun(2, [{}, { L: [0.1, -0.95] }], 4), 4);
+check('八段錦：總次數與八式加總一致', EXERCISES.find(e => e.id === 'brocade').total, BROCADE.reduce((a, f) => a + f.reps, 0));
 check('星星', [stars(0, 10), stars(3, 10), stars(6, 10), stars(10, 10)].join(), '0,1,2,3');
 
 let fail = 0;
