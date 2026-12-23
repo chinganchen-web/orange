@@ -301,7 +301,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .bar .btn{min-height:54px;font-size:21px;padding:6px 22px;background:#fff;color:var(--leaf)}
 .bar h2{flex:1;font-size:24px;text-align:center}
 .bar time{font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:end}
-@media(min-aspect-ratio:1/1){#play{grid-template-columns:minmax(0,1fr) minmax(260px,34%);grid-template-rows:auto minmax(0,1fr)}.bar{grid-column:1/-1}}
+@media(min-aspect-ratio:1/1){#play{grid-template-columns:minmax(0,1fr) minmax(220px,22%);grid-template-rows:auto minmax(0,1fr)}.bar{grid-column:1/-1}}
 </style>
 <div class="bar"><button class="btn" id="stop" type="button">結束</button><h2 id="pName"></h2><time id="pClock">00:00</time></div>
 
@@ -338,6 +338,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .ovl.low{inset:auto 12px 12px;border-radius:22px;padding:12px 18px 14px;gap:6px;background:rgba(8,30,17,.86);font-size:20px}
 .ovl.low p{max-width:none}
 /* 拍照倒數：不加深色底，大家看得到自己 */
+.sumRow{display:flex;align-items:center;gap:18px;justify-content:center;text-align:left}
+.snapThumb{flex:none;width:clamp(120px,22vh,220px);border-radius:14px;border:3px solid #fff}
+@media(max-aspect-ratio:1/1){.sumRow{flex-direction:column;text-align:center}.snapThumb{width:min(60vw,220px)}}
 .ovl.clear{background:none;text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 18px rgba(0,0,0,.5)}
 .ovl.clear p{font-size:26px;font-weight:900}
 #play.airmode .cnt,#play.airmode .meter,#play.airmode .demo,#play.airmode .cue{visibility:hidden}
@@ -451,8 +454,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261223-1630';
-const APP_V = '20261223-1630';
+import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261223-1800';
+const APP_V = '20261223-1800';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -897,7 +900,11 @@ const teamCount = () => sess.players.reduce((s, p) => s + p.count, 0);
 const pActive = p => (p.st ? p.st.active : 0);
 const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打開，摘兩邊的柑橘', stand: '站起來，頭碰到上面的柑橘', march: '膝蓋抬高，踢到柑橘', sway: '身體左右傾，頭碰兩邊的柑橘', reach: '伸手去碰冒出來的柑橘', zhuang: '雙手抱住柑橘，站穩 5 秒摘 1 顆', swing: '兩手往前甩，碰到前面的柑橘' };
 
-function show(id) { for (const v of ['home', 'play', 'result']) $(v).hidden = v !== id; window.scrollTo(0, 0); if (id === 'home') exitFS(); }
+function show(id) {
+  for (const v of ['home', 'play', 'result']) $(v).hidden = v !== id; window.scrollTo(0, 0);
+  if (id !== 'play' && keptStream) { keptStream.getTracks().forEach(t => t.stop()); keptStream = null; vid.srcObject = null; }
+  if (id === 'home') exitFS();
+}
 function overlay(html, wait, cls = '') { const o = $('ovl'); o.innerHTML = html; o.hidden = !html; o.className = cls ? `ovl ${cls}` : 'ovl'; if (wait) o.dataset.wait = 1; else delete o.dataset.wait; }
 
 function renderTree() {
@@ -977,12 +984,15 @@ async function start(source) {
   overlay('');
   try {
     if (sess.mode === 'live') {
-      let stream;
-      const big = n > 1 ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 960 }, height: { ideal: 720 } };
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, ...big } }); }
-      catch (e) { if (!/Overconstrained|NotFound/.test(e.name)) throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }
+      let stream = keptStream && keptStream.active ? keptStream : null;
+      keptStream = null;
+      const big = n > 1 || innerWidth > innerHeight ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 960 }, height: { ideal: 720 } };
+      if (!stream) {
+        try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, ...big } }); }
+        catch (e) { if (!/Overconstrained|NotFound/.test(e.name)) throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }
+      }
       if (sess.stopped) { stream.getTracks().forEach(t => t.stop()); return; }
-      sess.stream = stream; vid.srcObject = stream; vid.muted = true;
+      sess.stream = stream; if (vid.srcObject !== stream) vid.srcObject = stream; vid.muted = true;
       await vid.play();
       try { sess.lock = await navigator.wakeLock?.request('screen'); } catch {}
       Music.start();
@@ -1359,12 +1369,14 @@ function draw(got, G) {
   }
   ctx.globalAlpha = 1;
   if (sess.air) drawAir(G);
+  if (sess.endB) drawEnd();
 }
 
-function loop() {
-  if (!sess || sess.stopped) return;
+// 每一輪各自的迴圈：「再玩一次」換新的一輪時，舊的迴圈會自己停下來
+function loop(me = sess) {
+  if (!me || me.stopped || me !== sess) return;
   const go = () => {
-    if (!sess || sess.stopped) return;
+    if (me.stopped || me !== sess) return;
     if (vid.readyState >= 2 && vid.currentTime !== sess.lastVT) {
       sess.lastVT = vid.currentTime;
       let poses = [];
@@ -1376,6 +1388,8 @@ function loop() {
       const ar = vid.videoWidth / vid.videoHeight || 1;
       if (sess.phase === 'align') alignTick(poses, G, now);
       if (sess.air) airTick(poses, G, now);
+      if (sess.mode === 'live' && sess.counting && sess.phase === 'play') endTick(poses, G, now); else if (sess.endB) sess.endB = null;
+      if (me !== sess || me.stopped) return;   // 空中按鈕剛換了新的一輪，這一格不用再畫
       if (sess.phase === 'calib') sess.players.forEach((p, k) => { if (p.calCounter) { const st = p.calCounter.update(got[k], (now - (sess.calT0 || (sess.calT0 = now))) / 1000, ar); p.st = st; if (st.visible) p.calMax = Math.max(p.calMax, st.metric); } });
       if (sess.counting) {
         const t = sess.mode === 'live' ? (now - sess.t0) / 1000 : vid.currentTime;
@@ -1386,7 +1400,7 @@ function loop() {
       draw(got, G);
       if (window.__ldd) window.__ldd.frames = (window.__ldd.frames || 0) + 1, window.__ldd.lm = poses.length;
     }
-    loop();
+    loop(me);
   };
   if (sess.mode === 'file' && vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(go);
   else requestAnimationFrame(go);
@@ -1403,7 +1417,7 @@ function onState(p, st) {
   if (sess.n > 1) plus.style.color = PCOL[p.i];
   $('stage').appendChild(plus); setTimeout(() => plus.remove(), 950);
   arPick(p, st); setTimeout(() => { if (sess) { renderTree(); renderPlayers(); } }, 650); ding(false, p.i);
-  if (team === sess.target && !sess.celebrated) { sess.celebrated = true; say(sess.n > 1 ? `全隊摘到${team}顆，達成目標，太棒了！` : `${team}，達成目標，太棒了！`); confetti(); }
+  if (team === sess.target && !sess.celebrated) { sess.celebrated = true; const rs = mirrored() ? '右邊' : '畫面右邊'; say(`${sess.n > 1 ? `全隊摘到${team}顆` : team}，達成目標，太棒了！${sess.mode === 'live' ? `要結束，就用手碰${rs}的「結束」三秒。` : ''}`); confetti(); }
   else if (sess.n === 1 && !isReach()) say(sess.ex.hold ? `${team}顆` : String(team));
   else if (team % 10 === 0) say(sess.n > 1 ? `大家一起摘了${team}顆！` : `${team}顆！`);
 }
@@ -1445,7 +1459,7 @@ function timeUp() {
   wrapUp('時間到！');
 }
 function wrapUp(title = '') {
-  sess.counting = false;
+  sess.counting = false; endOff();
   if (sess.mode === 'live' && teamCount() > 0) {
     const side = d => (mirrored() ? d : `畫面${d}`);
     overlay(`<p style="font-size:24px;font-weight:900">${title ? `${title}　` : ''}要拍一張大合照嗎？</p><p style="font-size:19px">用手碰${side('左邊')}的「拍照」柑橘，或${side('右邊')}的「不拍」，停 2 秒就好。也可以直接按：</p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" data-act="photo">拍照</button><button class="btn ghost" type="button" data-act="nophoto" style="color:#fff">不用了，看成績</button></div>`, false, 'low');
@@ -1457,10 +1471,45 @@ function wrapUp(title = '') {
   } else finish();
 }
 
+// ---------- 運動中的「結束」：放在最右邊那個人的右手下方，碰住 3 秒才算（做動作時手經過不會誤按） ----------
+const END_HOLD = 3000;
+function endOff() { if (sess) sess.endB = null; }
+function endTick(poses, G, now) {
+  const bodies = poses.map(lm => { const P = mapper(lm, G); return { P, B: bodyFrame(P) }; }).filter(b => b.B);
+  if (!bodies.length) { if (sess.endB) sess.endB.seen = false; return; }
+  const rb = bodies.map(b => b).sort((p, q) => q.B.mx - p.B.mx)[0], B = rb.B, P = rb.P;
+  const hy = P(23).v && P(24).v ? (P(23).y + P(24).y) / 2 : B.my + B.T;
+  const r = Math.max(Math.min(G.dw, G.dh) * .055, B.T * .32);
+  let x = Math.max(B.ls.x, B.rs.x) + B.T * 1.05, y = hy + B.T * .12;
+  x = Math.max(G.dx + r * 1.2, Math.min(G.dx + G.dw - r * 1.2, x)); y = Math.max(G.dy + r * 1.4, Math.min(G.dy + G.dh - r * 1.4, y));
+  const e = sess.endB || (sess.endB = { x, y, r, t0: 0 });
+  const hands = bodies.flatMap(b => [15, 16, 19, 20].map(i => b.P(i)).filter(q => q.v));
+  const inside = hands.some(h => Math.hypot(h.x - e.x, h.y - e.y) < e.r * 1.2);
+  if (!inside) { e.x += (x - e.x) * .2; e.y += (y - e.y) * .2; e.r += (r - e.r) * .2; }
+  e.seen = true;
+  if (inside) {
+    if (!e.t0) { e.t0 = now; ding(false); }
+    if (now - e.t0 >= END_HOLD) { if (window.__ldd) window.__ldd.ended = true; sess.endB = null; ding(true); wrapUp(); }
+  } else e.t0 = 0;
+}
+function drawEnd() {
+  const e = sess.endB; if (!e || !e.seen) return;
+  const now = performance.now(), prog = e.t0 ? Math.min(1, (now - e.t0) / END_HOLD) : 0;
+  ctx.save();
+  ctx.globalAlpha = prog ? 1 : .8;
+  ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fillStyle = prog ? '#c0392b' : 'rgba(150,40,30,.72)'; ctx.fill();
+  ctx.lineWidth = Math.max(4, e.r * .12); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
+  if (prog) { ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.18, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2); ctx.lineWidth = Math.max(6, e.r * .18); ctx.lineCap = 'round'; ctx.strokeStyle = '#ffd34f'; ctx.stroke(); }
+  const fs = Math.round(Math.max(18, e.r * .55));
+  ctx.font = `900 ${fs}px "Noto Sans TC",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+  ctx.fillText(prog ? String(Math.ceil((1 - prog) * END_HOLD / 1000)) : '結束', e.x, e.y);
+  ctx.restore();
+}
+
 // ---------- 空中按鈕：用手碰畫面上的圓圈、停 2 秒就算按下 ----------
 const AIR_HOLD = 2000;
 function startAir(btns) {
-  sess.air = { btns: btns.map(b => ({ ...b, x: null, y: null, r: 0, t0: 0 })), lock: false, t0: performance.now() };
+  sess.air = { btns: btns.map(b => ({ ...b, x: null, y: null, r: 0, t0: 0, armed: false })), lock: false, t0: performance.now() };
   $('play').classList.add('airmode');
 }
 function stopAir() { if (!sess) return; sess.air = null; $('play').classList.remove('airmode'); }
@@ -1490,7 +1539,9 @@ function airTick(poses, G, now) {
   for (const b of a.btns) {
     const d = Math.min(Infinity, ...hands.map(h => Math.hypot(h.x - b.x, h.y - b.y)));
     if (d < b.r * 2.2) near = true;
-    if (d < b.r * 1.15 && now - a.t0 > 1200) {
+    // 按鈕出現時要先「空著」一下才開始算，避免上一個按鈕的手剛好停在同一個位置
+    if (d >= b.r * 1.3) b.armed = true;
+    if (d < b.r * 1.15 && b.armed && now - a.t0 > 1200) {
       if (!b.t0) { b.t0 = now; ding(false); }
       if (now - b.t0 >= AIR_HOLD) { if (window.__ldd) window.__ldd.air = b.id; stopAir(); ding(true); b.fire(); return; }
     } else b.t0 = 0;
@@ -1540,15 +1591,22 @@ function takePhoto() {
   }, 1000);
 }
 
-function cleanup() {
+let keptStream = null;
+// keep：再玩一次時相機不關，直接接著用
+function cleanup(keep = false) {
   if (!sess) return;
   sess.stopped = true;
   if (sess.alignDone) sess.alignDone(true);
   Music.stop();
-  try { vid.pause(); } catch {}
   vid.onended = null;
-  if (sess.stream) sess.stream.getTracks().forEach(t => t.stop());
-  vid.srcObject = null; vid.removeAttribute('src'); try { vid.load(); } catch {}
+  if (keep && sess.stream && sess.stream.active) keptStream = sess.stream;
+  else {
+    try { vid.pause(); } catch {}
+    if (sess.stream) sess.stream.getTracks().forEach(t => t.stop());
+    if (keptStream && keptStream !== sess.stream) keptStream.getTracks().forEach(t => t.stop());
+    keptStream = null;
+    vid.srcObject = null; vid.removeAttribute('src'); try { vid.load(); } catch {}
+  }
   if (sess.url) URL.revokeObjectURL(sess.url);
   try { sess.lock && sess.lock.release(); } catch {}
   try { speechSynthesis.cancel(); } catch {}
@@ -1580,11 +1638,14 @@ async function makeCard(snap, info) {
   return blob;
 }
 
-async function finish(snap) {
-  if (!sess || sess.stopped) return;
+async function finish(snap, direct = false) {
+  if (!sess || sess.stopped || sess.done) return;
+  sess.done = true; stopAir(); endOff();
   const ex = sess.ex, P = [...sess.players].sort((a, b) => a.i - b.i), group = sess.n > 1, nPl = sess.n;
   const reps = teamCount(), sec = Math.max(0, ...P.map(pActive)), kc = P.reduce((s, p) => s + kcal(ex.met, sess.kg, pActive(p)), 0);
-  cleanup();
+  // 用相機玩的時候：先在鏡頭畫面上看這一輪的結果，用手碰「再玩一次」或「看成績」；直接按「結束」就照舊到成績頁
+  const stay = sess.mode === 'live' && !direct;
+  if (!stay) cleanup();
   let jr = null;
   if (reps > 0) {
     const all = store.get('ldd-history-v1', []);
@@ -1631,16 +1692,31 @@ async function finish(snap) {
       $('rShare').onclick = () => navigator.share({ files: [file], title: '友伴做伙 樂齡動一動大合照' }).catch(() => {});
     });
   }
-  show('result');
+  let line = '';
   if (reps > 0) {
-    let line = `${group ? `大家一共摘了${reps}顆柑橘` : `摘了${reps}顆柑橘`}，消耗的熱量差不多是${speakQty(fe.text)}`;
+    line = `${group ? `大家一共摘了${reps}顆柑橘` : `摘了${reps}顆柑橘`}，消耗的熱量差不多是${speakQty(fe.text)}`;
     if (jr && jr.arrived.length) line += `。柑仔車抵達${jr.arrived[jr.arrived.length - 1].n}！`;
-    say(line);
   }
   renderLog(); renderJourney();
+  if (!stay) { show('result'); if (line) say(line); return; }
+  // 鏡頭畫面上的這一輪結果
+  const side = d => (mirrored() ? d : `畫面${d}`);
+  const thumb = snap && reps > 0 ? `<img class="snapThumb" src="${snap.toDataURL('image/jpeg', .6)}" alt="大合照">` : '';
+  overlay(`<div class="sumRow">${thumb}<div><p style="font-size:clamp(26px,4.2vh,40px);font-weight:900">${$('rTitle').textContent}</p>
+    <p style="font-size:clamp(20px,3vh,28px)">${group ? '全隊' : ''}摘了 <b style="font-size:1.4em;color:var(--sun)">${reps}</b> 顆柑橘・${kc.toFixed(1)} 大卡${kc >= .5 ? `，差不多是 ${fe.text}` : ''}</p>
+    <p style="font-size:19px">用手碰${side('左邊')}的「再玩一次」或${side('右邊')}的「看成績」，停 2 秒就好。也可以直接按：</p></div></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" data-act="again">再玩一次</button><button class="btn ghost" type="button" data-act="result" style="color:#fff">看成績</button></div>`, false, 'low');
+  sess.resultLine = line;
+  startAir([
+    { id: 'again', label: '再玩一次', kind: 'orange', fire: () => playAgain() },
+    { id: 'result', label: '看成績', kind: 'leaf', fire: () => toResult() },
+  ]);
+  say(`${line ? `${line}。` : ''}要再玩一次，就用手碰${side('左邊')}的柑橘；看成績就碰${side('右邊')}。`);
 }
+function playAgain() { if (!sess) return; stopAir(); cleanup(true); start('live'); }
+function toResult() { if (!sess) return; const line = sess.resultLine; stopAir(); cleanup(); show('result'); if (line) say(line); }
 
-$('stop').addEventListener('click', () => { if (sess && sess.phase !== 'play') { cleanup(); show('home'); renderLog(); } else if (sess && sess.counting) wrapUp(); else finish(); });
+$('stop').addEventListener('click', () => { if (sess && sess.done) toResult(); else if (sess && sess.phase !== 'play') { cleanup(); show('home'); renderLog(); } else if (sess && sess.counting) wrapUp(); else finish(null, true); });
 $('goLive').addEventListener('click', () => start('live'));
 for (const id of ['goRec', 'goRec2', 'goPick', 'goLive']) $(id).addEventListener('pointerdown', unlockAudio);
 for (const id of ['recFile', 'pickFile']) $(id).addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) start(f); });
@@ -1651,6 +1727,8 @@ document.addEventListener('click', ev => {
   if (a.dataset.act === 'home') { cleanup(); show('home'); renderLog(); }
   if (a.dataset.act === 'photo') takePhoto();
   if (a.dataset.act === 'nophoto') { stopAir(); overlay(''); finish(); }
+  if (a.dataset.act === 'again') playAgain();
+  if (a.dataset.act === 'result') toResult();
 });
 
 // ---------- 開機 ----------
