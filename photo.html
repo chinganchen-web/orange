@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>大合照｜友伴做伙 樂齡動一動</title>
+<link rel="icon" href="icons/favicon-64.png" type="image/png">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#1d5734;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;text-align:center;padding:20px 16px 36px;font-size:20px;line-height:1.5}
+main{max-width:560px;margin:auto}h1{font-size:28px;margin:4px 0 14px}p{margin:12px 0}
+img{display:block;width:100%;border-radius:18px;-webkit-touch-callout:default}
+.btn{display:block;width:100%;min-height:64px;margin-top:14px;border:0;border-radius:999px;background:#ff8a1c;color:#1b1205;font:inherit;font-size:24px;font-weight:900;text-decoration:none;padding:14px;cursor:pointer}
+.ghost{background:none;color:#fff;border:3px solid #fff}small{font-size:17px;color:#d5e8da}
+</style></head><body><main>
+<h1>今日果園大合照</h1>
+<p id="msg" role="status">照片下載中，請稍等…</p>
+<div id="ok" hidden><img id="pic" alt="今日果園大合照">
+<button class="btn" id="share" hidden>傳到 LINE 或存起來</button>
+<a class="btn ghost" id="save" download="友伴做伙樂齡動一動大合照.jpg">存成圖片</a>
+<p>也可以按住照片，選「儲存」。</p>
+<p><small>雲端的照片只保留幾天，請記得先存起來。照片裡有其他人，分享前請先問過大家。</small></p></div>
+<button class="btn" id="retry" hidden>再試一次</button>
+<p><small>© 2026 台灣台青柑譜共好協會</small></p>
+</main><script type="module">
+import { endpoint } from './cloud.js';
+const $ = id => document.getElementById(id);
+async function load() {
+  const m = location.hash.match(/^#([\w-]{20,120})\/([\w-]{20,80})$/);
+  if (!m) { $('msg').textContent = '這個連結不完整，請重新掃一次 QR Code。'; return; }
+  $('msg').textContent = '照片下載中，請稍等…'; $('retry').hidden = true;
+  try {
+    const j = await (await fetch(`${endpoint(m[1])}?id=${m[2]}`, { credentials: 'omit' })).json();
+    if (!j.ok) { $('msg').textContent = '這張照片已經過期或刪除了。'; return; }
+    const blob = new Blob([Uint8Array.from(atob(j.img), c => c.charCodeAt(0))], { type: 'image/jpeg' });
+    const file = new File([blob], '友伴做伙樂齡動一動大合照.jpg', { type: 'image/jpeg' });
+    $('pic').src = $('save').href = URL.createObjectURL(blob);
+    $('ok').hidden = false; $('msg').hidden = true;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { $('share').hidden = false; $('share').onclick = () => navigator.share({ files: [file] }).catch(() => {}); }
+  } catch { $('msg').textContent = '照片下載失敗，請檢查網路。'; $('retry').hidden = false; }
+}
+$('retry').onclick = load; addEventListener('hashchange', () => location.reload()); load();
+</script></body></html>

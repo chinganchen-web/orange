@@ -177,6 +177,11 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
       <div class="set" id="fsSet"><span>開始時全螢幕</span>
         <div class="seg" id="fs"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div>
         <p class="hint">按「開始運動」時自動藏起網址列和選單，畫面變大；結束回首頁會恢復。</p></div>
+      <div class="set qset" id="cloudSet"><span>大合照 QR Code（工作人員設定）</span>
+        <p class="hint" id="cloudState"></p>
+        <input id="cloudUrl" type="text" autocomplete="off" spellcheck="false" placeholder="貼上網頁應用程式網址" aria-label="網頁應用程式網址">
+        <input id="cloudKey" type="text" autocomplete="off" spellcheck="false" placeholder="上傳密碼" aria-label="上傳密碼">
+        <button class="btn" type="button" id="cloudSave">測試並儲存</button><button class="btn ghost" type="button" id="cloudCopy" hidden>複製設定連結</button><button class="btn ghost" type="button" id="cloudOff" hidden>停用</button></div>
       </div>
     </details>
   </div>
@@ -276,8 +281,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="wrap">
     <h3>安全第一</h3>
     <p>椅子靠牆放穩，旁邊最好有家人或志工陪著。覺得胸悶、頭暈、喘不過氣或哪裡痛，馬上停下來休息。</p>
-    <h3>影像不會上傳</h3>
-    <p>動作辨識在手機裡進行，影片和畫面都不會傳到任何地方。</p>
+    <h3>影像和照片</h3>
+    <p>動作辨識在這台裝置裡進行，運動時的影片和畫面不會上傳。只有工作人員設定了「大合照 QR Code」、而且大家選「拍照」時，那一張大合照才會存到協會的 Google 雲端硬碟，幾天後自動刪除；有 QR Code 或連結的人都能看到那張照片。</p>
     <h3>大卡怎麼算</h3>
     <p>大卡是依體重、運動時間和動作強度估算的，不是醫療量測；只算持續在做動作的時間。</p>
     <details class="calc">
@@ -373,7 +378,16 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .stats small:empty{display:none}
 .stats b{display:block;font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
 @media(min-aspect-ratio:1/1){.orch{flex-direction:column;justify-content:center;padding:0 14px 14px 0}.orch svg{height:auto;width:100%;max-height:52vh}.stats{grid-template-columns:1fr 1fr;width:100%}}
-.orch{flex-wrap:wrap}
+.orch{flex-wrap:wrap;position:relative}
+.qrp{position:absolute;inset:4px 8px 8px 0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border-radius:22px;background:#fff;color:#1b1205;text-align:center;font-size:19px;font-weight:700;line-height:1.35}
+.qrp[hidden]{display:none}
+.orch .qrp svg{flex:0 1 auto;width:100%;height:auto;min-height:0;max-height:75%}
+.qrp b{font-size:24px}.qrp small{font-size:16px;font-weight:500}
+@media(max-aspect-ratio:1/1){.orch .qrp:has(svg){display:grid;grid-template:1fr auto auto 1fr/auto minmax(0,1fr);column-gap:10px;padding:4px 12px 4px 4px}.orch .qrp[hidden]{display:none}.orch .qrp svg{grid-row:1/-1;width:min(48vw,210px);height:auto;max-height:none}.orch .qrp svg+b{grid-row:2}.orch .qrp svg~small{grid-row:3}}
+.rqr{margin:14px auto 0;max-width:340px;padding:14px;border-radius:22px;background:#fff;color:#1b1205;font-size:19px;font-weight:700}
+.rqr[hidden]{display:none}.rqr svg{display:block;width:100%;height:auto}.rqr b,.rqr small{display:block}
+.qset input{width:100%;min-height:52px;margin-top:8px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;font:inherit;font-size:18px;background:#fff;color:#1b1205}
+.qset .btn{margin:10px 8px 0 0;min-height:52px;font-size:19px}
 .plist{flex:1 1 100%;display:flex;gap:6px}
 .plist:empty{display:none}
 .plist div{flex:1 1 0;display:flex;align-items:center;gap:6px;border-radius:14px;padding:4px 10px;font-size:16px;font-weight:700}
@@ -396,6 +410,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <svg id="tree" viewBox="0 0 200 200" aria-label="果籃"></svg>
   <div class="stats"><div><b id="sKcal">0.0</b>大卡<small id="sFood"></small></div><div><b id="sAct">00:00</b>運動時間</div></div>
   <div class="plist" id="pList"></div>
+  <div class="qrp" id="qrPlay" aria-live="polite" hidden></div>
 </div>
 </section>
 
@@ -446,7 +461,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 <div class="res">
   <h2 id="rTitle">做得真好！</h2>
   <div class="stars" id="rStars"></div>
-  <div class="rcard" id="rCardBox" hidden><img id="rCard" alt="今日果園大合照"><div class="cacts"><button class="btn" id="rShare" type="button">分享</button><a class="btn ghost" id="rSave" download="友伴做伙樂齡動一動大合照.jpg">存成圖片</a></div><small id="rCardNote"></small></div>
+  <div class="rcard" id="rCardBox" hidden><img id="rCard" alt="今日果園大合照"><div class="cacts"><button class="btn" id="rShare" type="button">分享</button><a class="btn ghost" id="rSave" download="友伴做伙樂齡動一動大合照.jpg">存成圖片</a></div><small id="rCardNote"></small><div class="rqr" id="qrRes" hidden></div></div>
   <div class="grid4">
     <div><b id="rReps">0</b><span id="rRepsU">下</span></div>
     <div><b id="rKcal">0</b>大卡</div>
@@ -462,8 +477,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261223-1830';
-const APP_V = '20261223-1830';
+import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261223-1900';
+import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261223-1900';
+const APP_V = '20261223-1900';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -974,6 +990,7 @@ function renderJourney() {
 }
 
 async function start(source) {
+  qrRound++; showQR('');
   enterFS(); unlockAudio();
   const ex = byId(S.ex), n = Math.max(1, Math.min(4, +S.players || 1));
   sess = { ex, n, perTarget: S.target, target: S.target * n, kg: S.kg, players: Array.from({ length: n }, (_, i) => newPlayer(i, ex.id)), parts: [], seenN: 0,
@@ -1470,12 +1487,12 @@ function wrapUp(title = '') {
   sess.counting = false; endOff();
   if (sess.mode === 'live' && teamCount() > 0) {
     const side = d => (mirrored() ? d : `畫面${d}`);
-    overlay(`<p style="font-size:24px;font-weight:900">${title ? `${title}　` : ''}要拍一張大合照嗎？</p><p style="font-size:19px">用手碰${side('左邊')}的「拍照」柑橘，或${side('右邊')}的「不拍」，停 2 秒就好。也可以直接按：</p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" data-act="photo">拍照</button><button class="btn ghost" type="button" data-act="nophoto" style="color:#fff">不用了，看成績</button></div>`, false, 'low');
+    overlay(`<p style="font-size:24px;font-weight:900">${title ? `${title}　` : ''}要拍一張大合照嗎？</p><p style="font-size:19px">用手碰${side('左邊')}的「拍照」柑橘，或${side('右邊')}的「不拍」，停 2 秒就好。也可以直接按：</p>${CLOUD ? `<p style="font-size:17px">拍了會存到協會的雲端 ${CLOUD.days || 7} 天，讓大家掃 QR Code 拿照片。有人不想入鏡，請先離開畫面或選「不拍」。</p>` : ''}<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" data-act="photo">拍照</button><button class="btn ghost" type="button" data-act="nophoto" style="color:#fff">不用了，看成績</button></div>`, false, 'low');
     startAir([
       { id: 'photo', label: '拍照', kind: 'orange', fire: () => takePhoto() },
       { id: 'nophoto', label: '不拍', kind: 'leaf', fire: () => { overlay(''); finish(); } },
     ]);
-    say(`${title ? title : ''}要拍大合照嗎？要拍的話，用手碰${side('左邊')}的柑橘；不拍就碰${side('右邊')}。`);
+    say(`${title ? title : ''}要拍大合照嗎？要拍的話，用手碰${side('左邊')}的柑橘；不拍就碰${side('右邊')}。${CLOUD ? '照片會存到協會雲端，讓大家用手機掃。' : ''}`);
   } else finish();
 }
 
@@ -1621,6 +1638,53 @@ function cleanup(keep = false) {
   overlay('');
 }
 
+// ---------- 大合照 QR Code：傳到協會的 Google 雲端硬碟，手機掃了就能拿照片 ----------
+let CLOUD = inFrame ? null : store.get('ldd-cloud', null), qrRound = 0;
+function showQR(html) { for (const id of ['qrPlay', 'qrRes']) { $(id).innerHTML = html; $(id).hidden = !html; } }
+async function sendPhoto(blob, round) {
+  if (!CLOUD || round !== qrRound) return;
+  showQR('<b>照片上傳中…</b><span>等一下用手機掃 QR Code</span>');
+  try {
+    const r = await uploadPhoto(CLOUD, blob);
+    if (round !== qrRound) return;
+    showQR(`${qrSVG(r.url)}<b>用手機掃，拿照片</b><small>照片保留 ${+r.days || 7} 天</small>`);
+    if (window.__ldd) window.__ldd.qr = r.url;
+    say('照片好了，用手機掃 QR Code 就能拿到照片。掃完再玩下一次。');
+  } catch (e) {
+    console.warn('upload', e);
+    if (round !== qrRound) return;
+    showQR(`<b>照片沒傳成功</b><span>${errText(e)}</span><button class="btn" type="button">再試一次</button>`);
+    for (const id of ['qrPlay', 'qrRes']) $(id).querySelector('button').onclick = () => sendPhoto(blob, round);
+  }
+}
+function renderCloud(msg) {
+  $('cloudSet').hidden = inFrame;
+  $('cloudState').textContent = msg || (CLOUD ? '已設定。拍完大合照會出現 QR Code，用手機掃就能拿到照片。' : '還沒設定。設定後，拍完大合照會出現 QR Code，用手機掃就能拿到照片。');
+  $('cloudUrl').hidden = $('cloudKey').hidden = $('cloudSave').hidden = !!CLOUD;
+  $('cloudCopy').hidden = $('cloudOff').hidden = !CLOUD;
+}
+async function saveCloud(cfg) {
+  if (!cfg.id || !cfg.key) return renderCloud('請貼上完整的網址（/exec 結尾）和上傳密碼。');
+  renderCloud('測試連線中…');
+  try { const j = await testCloud(cfg); CLOUD = { ...cfg, days: j.days }; store.set('ldd-cloud', CLOUD); renderCloud('連線成功，已儲存。'); }
+  catch (e) { renderCloud(`設定失敗：${errText(e)}。`); }
+}
+$('cloudSave').addEventListener('click', () => saveCloud({ id: parseId($('cloudUrl').value), key: $('cloudKey').value.trim() }));
+$('cloudOff').addEventListener('click', () => { CLOUD = null; store.set('ldd-cloud', null); renderCloud(); });
+$('cloudCopy').addEventListener('click', async () => {
+  const link = `${location.origin}${location.pathname}#cloud=${CLOUD.id}/${CLOUD.key}`;
+  try { await navigator.clipboard.writeText(link); renderCloud('已複製。在其他電視或平板打開這個連結，就會自動設定。連結含上傳密碼，請只給工作人員。'); }
+  catch { prompt('複製這個連結', link); }
+});
+renderCloud();
+// 工作人員的設定連結：打開就設定好，並把密碼從網址列拿掉
+(() => {
+  const m = location.hash.match(/^#cloud=([\w-]{20,120})\/([\w-]{6,64})$/);
+  if (!m || inFrame) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  $('adv').open = true; $('cloudSet').scrollIntoView({ block: 'center' }); saveCloud({ id: m[1], key: m[2] });
+})();
+
 // 成果卡：照片＋摘到幾顆＋食物換算＋果園之旅
 async function makeCard(snap, info) {
   try { await document.fonts.load('900 48px "Noto Sans TC"'); } catch {}
@@ -1689,10 +1753,11 @@ async function finish(snap, direct = false) {
   // 成果卡
   $('rCardBox').hidden = true;
   if (snap && reps > 0) {
-    const d = new Date();
+    const d = new Date(), round = qrRound;
     makeCard(snap, { n: nPl, reps, kcal: kc, food: fe.text, journey: jLine, sub: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}・${ex.name}${group ? `・${nPl} 人` : ''}` }).then(blob => {
       if (!blob) return;
       const url = URL.createObjectURL(blob), file = new File([blob], '友伴做伙樂齡動一動大合照.jpg', { type: 'image/jpeg' });
+      sendPhoto(blob, round);
       $('rCard').src = url; $('rSave').href = url; $('rCardBox').hidden = false;
       const canShare = !inFrame && navigator.canShare && navigator.canShare({ files: [file] });
       $('rShare').hidden = !canShare; $('rSave').hidden = inFrame;
