@@ -340,7 +340,15 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 /* 拍照倒數：不加深色底，大家看得到自己 */
 .sumRow{display:flex;align-items:center;gap:18px;justify-content:center;text-align:left}
 .snapThumb{flex:none;width:clamp(120px,22vh,220px);border-radius:14px;border:3px solid #fff}
-@media(max-aspect-ratio:1/1){.sumRow{flex-direction:column;text-align:center}.snapThumb{width:min(60vw,220px)}}
+/* 直式手機：結果縮小放在下方，上面留給鏡頭和兩個空中按鈕 */
+@media(max-aspect-ratio:1/1){
+  .sumRow{gap:12px}
+  .snapThumb{width:min(24vw,110px);border-width:2px}
+  .ovl.low{padding:10px 14px 12px;gap:4px}
+  .ovl.low p{font-size:17px!important;line-height:1.35}
+  .ovl.low .sumRow p:first-child{font-size:24px!important}
+  .ovl.low .btn{min-height:52px;font-size:20px;padding:4px 20px}
+}
 .ovl.clear{background:none;text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 18px rgba(0,0,0,.5)}
 .ovl.clear p{font-size:26px;font-weight:900}
 #play.airmode .cnt,#play.airmode .meter,#play.airmode .demo,#play.airmode .cue{visibility:hidden}
@@ -454,8 +462,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261223-1800';
-const APP_V = '20261223-1800';
+import { EXERCISES, CATS, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261223-1830';
+const APP_V = '20261223-1830';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
