@@ -6,12 +6,19 @@
 export const EXERCISES = [
   { id: 'arms', cats: ['seat', 'arm'], name: '舉手伸展', tip: '雙手慢慢舉高過頭，再放下來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
   { id: 'wings', cats: ['seat', 'arm'], name: '展翅擴胸', tip: '雙手往兩旁打開到肩膀高，再放下來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  // 以下標「頻道」的動作參考 YouTube「Duck Chen」頻道，改成坐著或扶椅子就能做的和緩版；強度取較保守的 2.8
+  { id: 'openup', cats: ['seat', 'arm'], name: '舉手展臂', tip: '兩手舉高，往兩旁打開，再慢慢放下來', need: '上半身和腰部入鏡，兩邊留空間', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'sidebend', cats: ['seat', 'arm'], name: '體側伸展', tip: '兩手舉到頭上，身體慢慢往左、往右彎', need: '上半身和腰部入鏡，頭上留空間', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'kick', cats: ['seat', 'leg'], name: '坐姿伸腳', tip: '坐穩，左右腳輪流往前伸直，腳尖勾起來', need: '全身入鏡，兩隻腳都要看得到', seated: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'sideleg', cats: ['leg', 'balance'], name: '扶椅側抬腿', tip: '站在椅子後面扶好椅背，一腳慢慢往旁邊抬', need: '全身入鏡，兩隻腳都要看得到', seated: false, met: 2.8, metRef: '0219160 椅子瑜伽' },
   { id: 'stand', cats: ['leg'], name: '椅子坐站', tip: '從椅子上站起來，再慢慢坐回去', need: '全身入鏡，側面拍最準', seated: false, met: 3.0, metRef: '0205160 深蹲（輕度）' },
   { id: 'march', cats: ['seat', 'leg'], name: '原地踏步', tip: '左右膝蓋輪流抬高，坐著也可以', need: '腰部到膝蓋入鏡', seated: true, met: 3.5, metRef: '0211360 椅子運動' },
   { id: 'sway', cats: ['seat', 'balance', 'game'], name: '搖果樹', tip: '身體慢慢往左、往右傾，頭去碰兩邊的柑橘', need: '上半身和腰部入鏡', seated: true, game: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
   { id: 'reach', cats: ['seat', 'arm', 'balance', 'game'], name: '打柑橘', tip: '伸手去碰畫面裡冒出來的柑橘，左右上下都有', need: '上半身入鏡，兩邊留出伸手的空間', seated: true, game: true, timed: 60, met: 2.8, metRef: '0219160 椅子瑜伽' },
   // 八段錦：八式照順序帶著做，每一式做完自動換下一式。強度取太極拳（椅子）2.8（八段錦實測約 2.8–3.1 MET，受試者為中年人）
   { id: 'brocade', cats: ['qigong', 'seat', 'arm', 'balance'], name: '八段錦', tip: '八式照順序跟著做，做完一式自動換下一式', need: '全身入鏡（坐著要看到膝蓋）', seated: true, guided: true, total: 35, met: 2.8, metRef: '0221160 太極拳（椅子）' },
+  { id: 'shaolin', cats: ['qigong', 'seat', 'arm', 'balance'], name: '少林八段錦', tip: '另一套八式，後三式不一樣；做完一式自動換下一式', need: '全身入鏡（坐著要看到膝蓋）', seated: true, guided: true, total: 31, met: 2.8, metRef: '0221160 太極拳（椅子）' },
+  { id: 'cloud', cats: ['seat', 'arm', 'qigong'], name: '雲手', tip: '兩手在胸前像撥雲一樣，慢慢往左、往右移', need: '上半身和腰部入鏡，兩邊留空間', seated: true, met: 2.8, metRef: '0221160 太極拳（椅子）' },
   // 養生功：站樁以「站穩幾秒」計，每 5 秒 1 顆；甩手以往前甩的次數計。兩者都取太極拳（椅子）2.8，較保守
   { id: 'zhuang', cats: ['seat', 'balance', 'qigong'], name: '抱球站樁', tip: '雙手在胸前抱一顆大柑橘，站穩不動、慢慢呼吸', need: '上半身入鏡，手肘要看得到', seated: true, hold: 5, unit: '顆', met: 2.8, metRef: '0221160 太極拳（椅子）' },
   { id: 'swing', cats: ['seat', 'arm', 'qigong'], name: '輕鬆甩手', tip: '兩手一起往前甩、再自然甩回來', need: '上半身和腰部入鏡', seated: true, met: 2.8, metRef: '0221160 太極拳（椅子）' },
@@ -35,6 +42,29 @@ export const BROCADE = [
   { name: '攢拳怒目增氣力', kind: 'punch', alt: true, reps: 4, up: 0.62, down: 0.5, do: '兩手握拳放在腰邊，一拳慢慢往前推到胸口高，眼睛看前面，左右輪流', cue: '一拳往前推，一拳留在腰邊' },
   { name: '背後七顛百病消', kind: 'heel', reps: 7, up: 0.05, down: 0.02, do: '手扶椅背或坐著，兩腳腳跟一起慢慢抬高，再輕輕放下，做七下', cue: '腳跟慢慢抬高，再輕輕放下' },
 ];
+
+// 少林八段錦（和緩版）：招式依 YouTube「Duck Chen」頻道「少林八段錦」。原版有弓步、彎腰到地，這裡改成不蹲、不低頭彎腰
+// still：做完後靜靜呼吸幾秒才算這一式結束
+export const SHAOLIN = [
+  { name: '雙手托天理三焦', kind: 'both', reps: 4, up: 125, down: 60, do: '兩手從肚子前面慢慢往上托，托到頭頂上，停一下，再慢慢放下', cue: '兩手一起往上托' },
+  { name: '左右開弓似射鵰', kind: 'bow', alt: true, reps: 4, up: 0.6, down: 0.4, do: '一手往旁邊推出去，另一手拉回胸前，像拉弓一樣，左右輪流', cue: '一手推出去，一手拉回胸前' },
+  { name: '調理脾胃須單舉', kind: 'single', alt: true, reps: 4, up: 120, down: 65, do: '一手往上舉，一手在身體旁邊往下按，左右輪流', cue: '一手往上舉，一手往下按' },
+  { name: '五癆七傷往後瞧', kind: 'diag', alt: true, reps: 4, up: 105, down: 60, do: '身體慢慢轉向一邊，一手往斜上方伸，另一手放在身體後面，眼睛看後面，左右輪流', cue: '一手往斜上方伸，眼睛看後面' },
+  { name: '搖頭擺尾去心火', kind: 'lean', alt: true, reps: 4, up: 0.13, down: 0.06, do: '兩手扶著大腿，上半身慢慢往一邊傾，再換另一邊，不用低頭', cue: '兩手扶大腿，身體慢慢往一邊傾' },
+  { name: '左右搖擺固腎腰', kind: 'lean', alt: true, reps: 4, up: 0.10, down: 0.05, do: '兩手叉腰，腰慢慢往左、往右擺，小小的就好', cue: '兩手叉腰，腰慢慢往一邊擺' },
+  { name: '合十躬腰百病消', kind: 'pray', reps: 4, up: 1, down: 0, do: '兩手從兩旁往上，在頭頂合掌，慢慢收到胸前，輕輕點個頭，不用彎腰', cue: '兩手往上，在頭頂合掌' },
+  { name: '心神合一須禪定', kind: 'both', reps: 3, up: 125, down: 60, still: 12, do: '兩手從兩旁往上畫一個大圓，再從身體前面慢慢按下來，做三次，最後兩手放在肚子上，靜靜呼吸', cue: '兩手往上畫大圓，再慢慢按下來' },
+];
+export const FORMS = { brocade: BROCADE, shaolin: SHAOLIN };
+
+// 一直重複同一個動作的（不分式），判斷方式和八段錦共用
+export const MOVES = {
+  openup: { kind: 'openup', up: 1, down: 0, cue: '兩手舉高過頭' },
+  sidebend: { kind: 'sidebend', alt: true, up: 0.15, down: 0.07, cue: '身體慢慢往一邊彎' },
+  kick: { kind: 'kick', alt: true, up: 0.3, down: 0.14, cue: '一腳往前伸直，腳尖勾起來' },
+  sideleg: { kind: 'sideleg', alt: true, up: 0.36, down: 0.18, cue: '扶好椅背，一腳慢慢往旁邊抬' },
+  cloud: { kind: 'cloud', alt: true, up: 0.32, down: 0.12, cue: '兩手一起慢慢往一邊移' },
+};
 
 export const byId = id => EXERCISES.find(e => e.id === id) || EXERCISES[0];
 
@@ -151,6 +181,15 @@ function brocadeMetric(kind, lm, ar, base, dt) {
     base.v = base.v === null ? r : Math.max(r, base.v - 0.01 * dt);
     return Math.max(0, 1 - r / base.v);
   }
+  if (kind === 'kick' || kind === 'sideleg') {
+    const K = [P(lm, 25, ar), P(lm, 26, ar)], A = [P(lm, 27, ar), P(lm, 28, ar)];
+    if (!A.every(ok)) return null;
+    // 伸腳：從正面看，腳往前伸直時腳踝會升到膝蓋附近；抬膝蓋不算
+    if (kind === 'kick') return !K.every(ok) ? null : ((A[1].y - K[1].y) - (A[0].y - K[0].y)) / T;
+    // 側抬腿：腳踝往外離開髖部多遠；兩腳都張開（只是站開）不算
+    const o = [lh, rh].map((h, i, a) => (A[i].x - h.x) * (Math.sign(h.x - a[1 - i].x) || 1) / T), i = o[0] >= o[1] ? 0 : 1;
+    return Math.max(0, o[i] - Math.max(0, o[1 - i])) * (i ? -1 : 1);
+  }
   if (kind === 'heel') {
     const k = [P(lm, 25, ar), P(lm, 26, ar)], tr = [my];  // 站著：肩膀升高；坐著：兩邊膝蓋一起升高
     if (k.every(ok)) tr.push(Math.max(k[0].y, k[1].y));
@@ -167,13 +206,27 @@ function brocadeMetric(kind, lm, ar, base, dt) {
   }
   // 以下要看兩隻手
   if (!W.every(ok)) return null;
+  if (kind === 'sidebend') { base.up = (W[0].y + W[1].y) / 2 < my - 0.25 * T; return base.up ? leanMetric(lm, ar) : 0; }
+  if (kind === 'cloud') return Math.min(W[0].y, W[1].y) < hy - 0.3 * T ? ((W[0].x + W[1].x) / 2 - mx) / T : 0;
+  if (kind === 'openup' || kind === 'pray') {
+    // 依順序做到才算 1 下，回傳現在做到第幾步
+    const a = armMetric(lm, ar), high = W.every(w => w.y < my - 0.35 * T) && a >= 115;
+    const tee = [0, 1].every(i => Math.abs(W[i].y - S[i].y) < 0.38 * T && (W[i].x - S[i].x) * (Math.sign(S[i].x - S[1 - i].x) || 1) > 0.45 * T);
+    const palm = dist(W[0], W[1]) < 0.75 * sw && W.every(w => w.y > my - 0.15 * T && w.y < my + 0.7 * T);
+    const steps = kind === 'pray' ? [high, palm] : [high, tee, a <= 55];
+    base.step = base.step || 0;
+    if (steps[base.step]) base.step++;
+    const full = base.step >= steps.length;
+    if (full) base.step = 0;
+    return full ? 1 : base.step / steps.length;
+  }
   const v = [0, 1].map(i => {
     const out = Math.sign(S[i].x - S[1 - i].x) || 1, ext = (W[i].x - S[i].x) * out / T, dy = (W[i].y - S[i].y) / T;
     if (kind === 'bow') return Math.abs(dy) < 0.4 ? Math.max(0, ext) : 0;
-    if (kind === 'single') return angle(W[i], S[i], H[i]);
+    if (kind === 'single' || kind === 'diag') return angle(W[i], S[i], H[i]);
     return ext < 0.6 && dy > -0.3 ? Math.max(0, (hy - W[i].y) / T) : 0;   // punch：拳頭高度（髖 0、肩 1），手往旁邊打開不算
   });
-  const [up, lim] = { bow: [0, 0.5], single: [0, 75], punch: [0, 0.5] }[kind], i = v[0] >= v[1] ? 0 : 1;
+  const [up, lim] = { bow: [0, 0.5], single: [0, 75], diag: [0, 85], punch: [0, 0.5] }[kind], i = v[0] >= v[1] ? 0 : 1;
   // 另一隻手也抬起來就不算（例如兩手一起舉）
   return v[1 - i] > lim ? up : v[i] * (i ? -1 : 1);
 }
@@ -211,7 +264,7 @@ export function createCounter(exId, over = {}) {
     if (lm && lm.length) {
       if (exId === 'march') ({ rep, progress, cue, visible } = march(lm, t, ar, dt));
       else if (exId === 'sway') ({ rep, progress, cue, visible } = sway(lm, t, ar));
-      else if (exId === 'brocade') ({ rep, progress, cue, visible } = brocade(lm, t, ar, dt));
+      else if (FORMS[exId] || MOVES[exId]) ({ rep, progress, cue, visible } = brocade(lm, t, ar, dt));
       else if (exId === 'zhuang') ({ rep, progress, cue, visible } = hold(lm, t, ar, dt));
       else ({ rep, progress, cue, visible } = single(lm, t, ar));
     }
@@ -219,12 +272,12 @@ export function createCounter(exId, over = {}) {
     else {
       lost += dt;
       if (lost > 1) cue = !lm || !lm.length ? '找不到人，請到畫面中間'
-        : exId === 'stand' || exId === 'brocade' ? '請讓全身入鏡（含膝蓋）' : exId === 'march' || exId === 'sway' ? '請讓腰部入鏡' : exId === 'zhuang' ? '請讓兩隻手和手肘入鏡' : '請讓手臂和腰部入鏡';
+        : exId === 'kick' || exId === 'sideleg' ? '請讓兩隻腳都入鏡' : exId === 'stand' || FORMS[exId] ? '請讓全身入鏡（含膝蓋）' : exId === 'march' || exId === 'sway' ? '請讓腰部入鏡' : exId === 'zhuang' ? '請讓兩隻手和手肘入鏡' : '請讓手臂和腰部入鏡';
     }
     // 只在持續做動作時累計運動時間（距上一下 8 秒內）；站樁只算站穩的時間
     if (exId === 'zhuang') { if (phase === 'up') active += dt; }
     else if (count > 0 && t - lastRep < 8) active += dt;
-    return { count, rep, progress, cue, visible, phase, active, metric, side, formCount };
+    return { count, rep, progress, cue, visible, phase, active, metric, side, formCount, step: base.step || 0 };
   }
 
   function single(lm, t, ar) {
@@ -306,18 +359,26 @@ export function createCounter(exId, over = {}) {
   let form = 0, formCount = 0, fArmed = true, base = { v: null, y: null };
   function setForm(i) { form = i; formCount = 0; fArmed = true; sm = null; side = 0; base = { v: null, y: null }; phase = 'wait'; }
   function brocade(lm, t, ar, dt) {
-    const F = BROCADE[form], m = brocadeMetric(F.kind, lm, ar, base, dt);
+    const F = FORMS[exId] ? FORMS[exId][form] : MOVES[exId], reps = F.reps || Infinity, seq = F.kind === 'openup' || F.kind === 'pray';
+    const m = brocadeMetric(F.kind, lm, ar, base, dt);
     if (m === null) return { visible: false, progress: 0 };
+    if (seq) {
+      const rep = m === 1 && formCount < reps && t - lastRep >= 0.8;
+      if (rep) { count++; formCount++; lastRep = t; }
+      phase = rep ? 'up' : 'down'; metric = m;
+      return { visible: true, progress: rep ? 1 : m, rep, cue: F.kind === 'pray' ? ['兩手往上，在頭頂合掌', '合掌慢慢收到胸前'][base.step] : ['兩手舉高過頭', '兩手往兩旁打開', '慢慢放下來'][base.step] };
+    }
     sm = sm === null || F.kind === 'heel' ? m : sm * 0.5 + m * 0.5;   // 腳跟的數值已經平滑過
     metric = Math.abs(sm);
-    const progress = clamp(metric / F.up), dir = F.alt ? Math.sign(sm) : 1, done = formCount >= F.reps;
+    const progress = clamp(metric / F.up), dir = F.alt ? Math.sign(sm) : 1, done = formCount >= reps;
     let rep = false;
     if (metric <= F.down) { fArmed = true; phase = 'down'; }
     // 換到另一邊，或回到中間再做一次都算（只有一邊方便動的長輩也做得到）
     if (!done && metric >= F.up && (fArmed || (F.alt && dir !== side)) && t - lastRep >= 0.8) {
       fArmed = false; side = dir; count++; formCount++; lastRep = t; rep = true; phase = 'up';
     }
-    return { visible: true, progress, rep, cue: F.alt && formCount > 0 && formCount < F.reps && metric <= F.down ? '換另一邊' : F.cue };
+    const cue = F.kind === 'sidebend' && !base.up ? '兩手先舉到頭上' : F.alt && formCount > 0 && formCount < reps && metric <= F.down ? '換另一邊' : F.cue;
+    return { visible: true, progress, rep, cue };
   }
 
   // 左右傾：傾到一邊超過門檻算 1 下，要傾到另一邊才算下一下

@@ -1,5 +1,5 @@
 // 用模擬骨架測試計數邏輯：node tests/logic.test.mjs
-import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS, BROCADE } from '../logic.js';
+import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES } from '../logic.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -107,7 +107,7 @@ check('站樁：中途放下 2 秒要重新計', run('zhuang', [...hold(4 * 30, 
 check('甩手 8 下', run('swing', [...hold(30, { swingH: -0.05 }), ...cycles(8, 'swingH', -0.05, 0.5, 1.8)]).count, 8);
 check('甩手 只甩到 0.2 不算', run('swing', [...hold(30, { swingH: -0.05 }), ...cycles(6, 'swingH', -0.05, 0.2, 1.8)]).count, 0);
 check('甩手 看不到髖部也能數', run('swing', [...hold(30, { swingH: -0.05, hideHips: true }), ...cycles(8, 'swingH', -0.05, 0.5, 1.8, { hideHips: true })]).count, 8);
-check('分類：養生功有站樁和甩手', EXERCISES.filter(e => e.cats.includes('qigong')).map(e => e.id).join() + '|' + CATS.some(c => c.id === 'qigong'), 'brocade,zhuang,swing|true');
+check('分類：養生功有站樁和甩手', EXERCISES.filter(e => e.cats.includes('qigong')).map(e => e.id).join() + '|' + CATS.some(c => c.id === 'qigong'), 'brocade,shaolin,cloud,zhuang,swing|true');
 // ---------- 八段錦 ----------
 // a：左右手 [往外, 往下]（以軀幹長為單位，相對肩膀）；turn 鼻子偏移（肩寬）；bend 往前彎的角度；heel 站著腳跟抬高；kneeUp 坐著腳跟抬高
 function bpose({ L = [0.05, 0.95], R = [0.05, 0.95], turn = 0, bend = 0, heel = 0, kneeUp = 0, lean = 0 }) {
@@ -145,6 +145,48 @@ check('八段錦第 2 式：兩手一起打開不算開弓', brun(1, [{}, { L: [
 check('八段錦第 8 式：坐著抬腳跟也算', brun(7, [{}, { kneeUp: .09 }], 7), 7);
 check('八段錦：只有一邊能動也能完成', brun(2, [{}, { L: [0.1, -0.95] }], 4), 4);
 check('八段錦：總次數與八式加總一致', EXERCISES.find(e => e.id === 'brocade').total, BROCADE.reduce((a, f) => a + f.reps, 0));
+check('少林八段錦：總次數與八式加總一致', EXERCISES.find(e => e.id === 'shaolin').total, SHAOLIN.reduce((a, f) => a + f.reps, 0));
+// ---------- 少林八段錦與樂齡動作 ----------
+// 腳：kL/kR 抬膝（軀幹長）、eL/eR 小腿往前伸直 0–1、oL/oR 腳踝往外（軀幹長）
+function lpose(o) {
+  const lm = bpose(o), T = 0.25, n = () => (Math.random() - .5) * 0.004;
+  for (const [k, a, d, kk, e, out] of [[25, 27, -1, o.kL || 0, o.eL || 0, o.oL || 0], [26, 28, 1, o.kR || 0, o.eR || 0, o.oR || 0]]) {
+    const kx = d * .05 + d * out * T * .5, ky = .8 - kk * T;
+    lm[k] = { x: .5 + (kx + n()) / AR, y: ky + n(), visibility: .95 };
+    lm[a] = { x: .5 + (d * .05 + d * out * T + n()) / AR, y: ky + .2 * (1 - .85 * e) - Math.abs(out) * .03 + n(), visibility: .95 };
+  }
+  return lm;
+}
+// 依關鍵姿勢循環做 n 次
+function krun(id, keys, n, { fps = 30, sec = 1.2, form = 0, k = 1 } = {}) {
+  const c = createCounter(id); c.setForm(form); let st, t = 0;
+  for (let i = 0; i < fps; i++, t += 1 / fps) st = c.update(lpose(keys[0]), t, AR);
+  for (let r = 0; r < n; r++) for (let j = 0; j < keys.length; j++) { const a = keys[j], b = keys[(j + 1) % keys.length]; for (let i = 0; i < Math.round(sec * fps); i++, t += 1 / fps) st = c.update(lpose(mix(a, b, k * (1 - Math.cos(Math.PI * i / (sec * fps))) / 2)), t, AR); }
+  return st.count;
+}
+const UP = { L: [.1, -.95], R: [.1, -.95] }, TEE = { L: [.95, 0], R: [.95, 0] }, PALM = { L: [-.24, .25], R: [-.24, .25] }, CL = { L: [.9, .1], R: [-1.3, .3] }, CR = { L: [-1.3, .3], R: [.9, .1] };
+for (const fps of [30, 8, 4]) {
+  check(`坐姿伸腳 左右各 4 下（每秒 ${fps} 格）`, krun('kick', [{}, { eL: 1 }, {}, { eR: 1 }], 4, { fps }), 8);
+  check(`扶椅側抬腿 左右各 4 下（每秒 ${fps} 格）`, krun('sideleg', [{}, { oL: .6 }, {}, { oR: .6 }], 4, { fps }), 8);
+  check(`體側伸展 左右各 4 下（每秒 ${fps} 格）`, krun('sidebend', [UP, { ...UP, lean: .25 }, UP, { ...UP, lean: -.25 }], 4, { fps }), 8);
+  check(`雲手 左右各 4 下（每秒 ${fps} 格）`, krun('cloud', [CL, CR], 4, { fps }), v => v === 8 || v === 9);
+  check(`舉手展臂 5 下（每秒 ${fps} 格）`, krun('openup', [{}, UP, TEE], 5, { fps }), 5);
+  SHAOLIN.forEach((F, f) => { const K = { both: [{}, UP], bow: null, single: [{}, { L: [.1, -.95] }, {}, { R: [.1, -.95] }], diag: [{}, { L: [.65, -.6], R: [.4, .8] }, {}, { R: [.65, -.6], L: [.4, .8] }], lean: [{}, { lean: .2 }, {}, { lean: -.2 }], pray: [TEE, UP, PALM] }[F.kind]; if (K) check(`少林第 ${f + 1} 式 ${F.name} 數 ${F.reps}（每秒 ${fps} 格）`, krun('shaolin', K, F.reps + 1, { fps, form: f }), F.reps); });
+}
+check('坐姿伸腳：只抬膝蓋不算', krun('kick', [{}, { kL: .4 }, {}, { kR: .4 }], 4), 0);
+check('坐姿伸腳：只伸三成不算', krun('kick', [{}, { eL: .3 }, {}, { eR: .3 }], 4), 0);
+check('扶椅側抬腿：兩腳站開不算', krun('sideleg', [{}, { oL: .5, oR: .5 }], 5), 0);
+check('扶椅側抬腿：原地踏步不算', krun('sideleg', [{}, { kL: .4 }, {}, { kR: .4 }], 4), 0);
+check('體側伸展：手沒舉高不算', krun('sidebend', [{}, { lean: .25 }, {}, { lean: -.25 }], 4), 0);
+check('雲手：手垂著左右晃不算', krun('cloud', [{ lean: .2 }, { lean: -.2 }], 5), 0);
+check('雲手：兩手在胸前不動不算', krun('cloud', [PALM, PALM], 5), 0);
+check('舉手展臂：只舉高、沒往旁邊打開不算', krun('openup', [{}, { L: [.05, -.95], R: [.05, -.95] }, { L: [-.1, .2], R: [-.1, .2] }], 5), 0);
+check('舉手展臂：只展翅不算', krun('openup', [{}, TEE], 5), 0);
+check('少林第 4 式：兩手一起舉不算', krun('shaolin', [{}, UP], 4, { form: 3 }), 0);
+check('少林第 7 式：只舉手沒合掌不算', krun('shaolin', [TEE, UP], 4, { form: 6 }), 0);
+for (const id of Object.keys(MOVES)) check(`${byIdName(id)}：站著不動 20 秒不算`, krun(id, [{}, {}], 8), 0);
+function byIdName(id) { return EXERCISES.find(e => e.id === id).name; }
+
 check('星星', [stars(0, 10), stars(3, 10), stars(6, 10), stars(10, 10)].join(), '0,1,2,3');
 
 let fail = 0;

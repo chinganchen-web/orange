@@ -132,6 +132,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .how ol{margin:0;padding-inline-start:1.4em;font-size:20px}
 .how li{margin-bottom:8px}
 .how .warn{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.25);font-size:18px}
+.how .ref{display:grid;gap:8px;justify-items:start;margin:12px 0 0;font-size:16px;line-height:1.5}.how .ref[hidden]{display:none}.how .ref .btn{min-height:52px;font-size:20px;padding:6px 22px;text-decoration:none;background:#fff;color:var(--leaf)}.how .ref .btn[hidden]{display:none}
+#vidDlg{width:min(94vw,1100px);max-width:none;padding:0;border:0;border-radius:22px;background:#0b2415;color:#fff}#vidDlg::backdrop{background:rgba(0,0,0,.75)}
+#vidDlg header{display:flex;align-items:center;gap:12px;padding:10px 14px}#vidDlg header b{flex:1;font-size:22px}#vidDlg iframe{display:block;width:100%;aspect-ratio:16/9;max-height:76vh;border:0;background:#000}#vidDlg footer{padding:10px 14px;font-size:16px}#vidDlg a{color:var(--sun)}
 @media(max-width:560px){.how{grid-template-columns:1fr;gap:10px;padding:14px}.howfig svg{max-height:180px;width:auto;max-width:100%}.how ol{font-size:19px}}
 </style>
 <section class="sec" style="padding-top:0">
@@ -139,7 +142,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <div class="how">
       <h3 id="howT">跟著這樣做</h3>
       <div class="howfig"><svg id="howFig" viewBox="0 -2 120 140" aria-hidden="true"></svg><p id="howSay" aria-hidden="true"></p></div>
-      <div><ol id="howSteps"></ol><p class="warn" id="howTip"></p></div>
+      <div><ol id="howSteps"></ol><p class="warn" id="howTip"></p><p class="ref" id="howRef" hidden><button class="btn" id="vidBtn" type="button">看老師示範影片</button><a class="btn" id="vidLink" target="_blank" rel="noopener" hidden>看老師示範影片</a><span>影片：YouTube「Duck Chen」頻道。App 改成和緩版，做法和影片不完全一樣，請照上面的步驟做。</span></p></div>
     </div>
   </div>
 </section>
@@ -194,6 +197,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
       <div class="set"><span>開始前先對準人形</span>
         <div class="seg" id="align"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div>
         <p class="hint">畫面上會出現一個人形，坐（站）進去、大小和位置對了才開始，鏡頭比較認得準。</p></div>
+      <div class="set"><span>「今天的課」用哪一套八段錦</span>
+        <div class="seg" id="bro"><button type="button" data-v="brocade">八段錦</button><button type="button" data-v="shaolin">少林八段錦</button></div>
+        <p class="hint">少林八段錦的第四、六、七、八式和一般的八段錦不一樣，都是和緩版，可以坐著做。</p></div>
       <div class="set" id="fsSet"><span>開始時全螢幕</span>
         <div class="seg" id="fs"><button type="button" data-v="1">開</button><button type="button" data-v="0">關</button></div>
         <p class="hint">按「開始運動」時自動藏起網址列和選單，畫面變大；結束回首頁會恢復。</p></div>
@@ -341,6 +347,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <h3>關於</h3>
     <p>© 2026 台灣台青柑譜共好協會　版權所有</p>
     <p>姿勢辨識使用 Google MediaPipe（Apache 2.0 授權），人物造型取自協會繪本的爺爺、奶奶。</p>
+    <p>少林八段錦、舉手展臂、體側伸展、坐姿伸腳、扶椅側抬腿、雲手的動作參考 YouTube「<a href="https://www.youtube.com/@duckchen6364/playlists" target="_blank" rel="noopener" style="color:#ffd34f">Duck Chen</a>」頻道，由我們改成給長輩的和緩版。</p>
     <p id="appV" style="color:#9fc2a8"></p>
   </div>
 </section>
@@ -481,6 +488,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   .nextBox b{font-size:72px}
   .ovl.low .nextBox p{font-size:20px!important;line-height:1.35}.ovl.low .nextBox p:first-child{font-size:27px!important}
   #play:has(.nextBox) .demo{bottom:calc(216px + env(safe-area-inset-bottom))}
+  /* 練腳的動作：柑橘在下面，示範和次數改放上面兩角 */
+  #play.legs .demo,#play.legs .cnt{bottom:auto;top:calc(62px + env(safe-area-inset-top))}
   #play:has(.nextBox) .cnt{visibility:hidden}
   #play.resting .demo{display:none}
   /* 果籃、課表、數字先收起來；只有大合照的 QR Code 需要時才出現 */
@@ -591,9 +600,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261224-1830';
-import { EXERCISES, CATS, BROCADE, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261224-1830';
-const APP_V = '20261224-1830';
+import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261224-1910';
+import { EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261224-1910';
+const APP_V = '20261224-1910';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -613,7 +622,7 @@ const LOOK = {
   ama: { skin: '#f8e0d4', shirt: '#9a5a7c', pants: '#5e3255', shoe: '#7a665f', hair: '#b4b7bb' },
   agong: { skin: '#e2b4a2', shirt: '#7fa86e', pants: '#24506e', shoe: '#22304c', hair: '#a5a8ac' },
 };
-const WHO = { arms: 'ama', wings: 'agong', stand: 'agong', march: 'ama', sway: 'ama', reach: 'agong', zhuang: 'agong', swing: 'ama', brocade: 'ama', ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map(i => ['b' + i, i % 2 ? 'agong' : 'ama'])) };
+const WHO = { arms: 'ama', wings: 'agong', stand: 'agong', march: 'ama', sway: 'ama', reach: 'agong', zhuang: 'agong', swing: 'ama', brocade: 'ama', shaolin: 'agong', openup: 'ama', sidebend: 'agong', kick: 'ama', sideleg: 'agong', cloud: 'ama', ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [['b' + i, i % 2 ? 'agong' : 'ama'], ['s' + i, i % 2 ? 'ama' : 'agong']])) };
 const ln = (pp, w, col) => `<polyline points="${pp}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const r1 = n => Math.round(n * 10) / 10;
 // 一團圓先畫外框再補色，合成一朵有外框的雲（奶奶的捲髮）
@@ -632,9 +641,13 @@ function chara(P, who = 'ama') {
     let knee = [60 + d * (10 - 2.5 * P.st), hipY + 7 + 13 * P.st], foot = [60 + d * 9, 126];
     if (P.heel) { knee[1] -= 5 * P.heel; foot[1] -= 3 * P.heel; }
     if (lift) { knee = [knee[0] + d * 1.5, knee[1] - 9 * lift]; foot = [foot[0] + d, foot[1] - 15 * lift]; }
+    // e 伸腳（腳往前伸直，從正面看腳底會升到膝蓋下面）、o 側抬腿（整隻腳往外）
+    const e = (d < 0 ? P.eL : P.eR) || 0, o = (d < 0 ? P.oL : P.oR) || 0;
+    if (e) { knee = [knee[0] + d * 1.5 * e, knee[1] - 2 * e]; foot = [foot[0] + d * 3 * e, foot[1] + (knee[1] + 11 - foot[1]) * e]; }
+    if (o) { knee = [knee[0] + d * 10 * o, knee[1] - 1.5 * o]; foot = [foot[0] + d * 23 * o, foot[1] - 9 * o]; }
     const leg = [[60 + d * 7, hipY], knee, foot].map(p => p.map(r1).join(',')).join(' ');
     s += ln(leg, 17, OUT) + ln(leg, 12.5, L.pants);
-    s += `<ellipse cx="${r1(foot[0] + d * 1.5)}" cy="${r1(foot[1] + 2.5)}" rx="${r1(8.6 - 1.6 * (P.heel || 0))}" ry="${r1(5.4 + 1.6 * (P.heel || 0))}" fill="${L.shoe}" stroke="${OUT}" stroke-width="2"/><ellipse cx="${r1(foot[0] + d * 1.5 - 2.6)}" cy="${r1(foot[1] + .8)}" rx="2.3" ry="1" fill="#fff" opacity=".7"/>`;
+    s += `<ellipse cx="${r1(foot[0] + d * 1.5)}" cy="${r1(foot[1] + 2.5)}" rx="${r1(8.6 - 1.6 * (P.heel || 0))}" ry="${r1(5.4 + 1.6 * (P.heel || 0) + 4.6 * e)}" fill="${L.shoe}" stroke="${OUT}" stroke-width="2"/><ellipse cx="${r1(foot[0] + d * 1.5 - 2.6)}" cy="${r1(foot[1] + .8)}" rx="2.3" ry="1" fill="#fff" opacity=".7"/>`;
   }
   // 身體＋頭（同一組，一起傾斜）
   s += `<g transform="translate(60 ${r1(hipY)}) rotate(${r1(P.lean)}) scale(1 ${r1(100 - 16 * (P.bend || 0)) / 100})">`;
@@ -660,16 +673,19 @@ function chara(P, who = 'ama') {
   if (P.ball) s += `<circle cx="0" cy="-22" r="9" fill="#ff8a1c" stroke="${OUT}" stroke-width="2"/><ellipse cx="-3" cy="-25.5" rx="3" ry="2" fill="#ffd08a"/><path d="M0,-31 q3.5,-4 6.5,-2 q-3,2.6 -6.5,2z" fill="#3e9a55" stroke="${OUT}" stroke-width="1"/>`;
   // 手臂（從肩膀出發，跟著身體）
   for (const [d, a, b, f = 0] of [[-1, P.aL, P.bL, P.fL], [1, P.aR, P.bR, P.fR]]) {
-    const sx = d * 12.5, sy = -29, ex = sx + d * Math.sin(a * RAD) * 11.5, ey = sy + Math.cos(a * RAD) * 11.5;
-    const hx = ex + d * Math.sin((a + b) * RAD) * 10.5, hy = ey + Math.cos((a + b) * RAD) * 10.5;
+    const sx = d * 12.5, sy = -29, al = P.arm || 1, ex = sx + d * Math.sin(a * RAD) * 11.5 * al, ey = sy + Math.cos(a * RAD) * 11.5 * al;   // arm：舉過頭頂時手臂拉長，手才不會遮到臉
+    const hx = ex + d * Math.sin((a + b) * RAD) * 10.5 * al, hy = ey + Math.cos((a + b) * RAD) * 10.5 * al;
     const arm = [[sx, sy], [ex, ey], [hx, hy]].map(p => p.map(r1).join(',')).join(' ');
     s += ln(arm, 14, OUT) + ln(arm, 10, L.shirt) + `<circle cx="${r1(hx)}" cy="${r1(hy)}" r="${r1(5.6 + 3.4 * f)}" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`;
     // 甩手：手旁邊畫兩條擺動線
     if (P.swoosh) s += `<path d="M${d * 21},2 Q${d * 25},${r1(hy - 4)} ${r1(hx + d * 6)},${r1(hy - 6)}" fill="none" stroke="#ff8a1c" stroke-width="2.4" stroke-dasharray="3.5 3" stroke-linecap="round"/><path d="M${r1(hx + d * 3)},${r1(hy - 10)} l${d * 3},3.5 l${d * -4.5},1.2" fill="none" stroke="#ff8a1c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
-  return s + '</g>';
+  s += '</g>';
+  // 扶椅：椅子放在身體前面，手扶椅背
+  if (P.cf) s += `<g fill="${C.chair}" stroke="${OUT}" stroke-width="1.8"><rect x="45" y="104" width="5" height="26" rx="2.5"/><rect x="70" y="104" width="5" height="26" rx="2.5"/><rect x="43" y="74" width="34" height="26" rx="6"/><rect x="42" y="99" width="36" height="7" rx="3.5"/></g>` + [-1, 1].map(d => `<circle cx="${60 + d * 9 + (P.lean || 0) * .3}" cy="75" r="5.2" fill="${L.skin}" stroke="${OUT}" stroke-width="2"/>`).join('');
+  return s;
 }
-const SEAT = { ch: 1, st: 0, lean: 0, aL: 10, aR: 10, bL: 8, bR: 8, kL: 0, kR: 0, yaw: 0, bend: 0, heel: 0, fL: 0, fR: 0 };
+const SEAT = { ch: 1, st: 0, lean: 0, aL: 10, aR: 10, bL: 8, bR: 8, kL: 0, kR: 0, yaw: 0, bend: 0, heel: 0, fL: 0, fR: 0, eL: 0, eR: 0, oL: 0, oR: 0, cf: 0, arm: 1 };
 const STAND = { ...SEAT, ch: 0, st: 1 };
 const POSES = {
   arms: [{ ...SEAT }, { ...SEAT, aL: 150, aR: 150, bL: 12, bR: 12 }],
@@ -681,6 +697,14 @@ const POSES = {
   zhuang: [{ ...STAND, st: 0.9, aL: 40, aR: 40, bL: 210, bR: 210, ball: 1 }, { ...STAND, st: 0.8, aL: 44, aR: 44, bL: 206, bR: 206, ball: 1 }],
   swing: [{ ...STAND, aL: 6, aR: 6, bL: -4, bR: -4 }, { ...STAND, aL: 23, aR: 23, bL: 267, bR: 267, swoosh: 1 }],
 };
+const UPS = { ...SEAT, arm: 2.3, aL: 150, aR: 150, bL: 50, bR: 50 }, HOLD = { ...STAND, cf: 1, aL: 26, aR: 26, bL: -62, bR: -62 };
+Object.assign(POSES, {
+  openup: [SEAT, UPS, { ...SEAT, aL: 90, aR: 90, bL: 0, bR: 0 }],
+  sidebend: [UPS, { ...UPS, lean: -15 }, UPS, { ...UPS, lean: 15 }],
+  kick: [SEAT, { ...SEAT, eL: 1 }, SEAT, { ...SEAT, eR: 1 }],
+  sideleg: [HOLD, { ...HOLD, oL: 1, lean: 4 }, HOLD, { ...HOLD, oR: 1, lean: -4 }],
+  cloud: [{ ...STAND, aL: 92, bL: 8, aR: -38, bR: -62, yaw: -1 }, { ...STAND, aR: 92, bR: 8, aL: -38, bL: -62, yaw: 1 }],
+});
 // 八段錦八式的示範姿勢（中間、一邊、中間、另一邊）
 const BW = { ...STAND, aL: 40, aR: 40, bL: 210, bR: 210 }, FI = { ...STAND, aL: 52, aR: 52, bL: -84, bR: -84, fL: .2, fR: .2 }, TH = { ...STAND, aL: 24, aR: 24, bL: -30, bR: -30 };
 const BPOSE = [
@@ -696,6 +720,18 @@ const BPOSE = [
 const BSAY = [['慢慢放下', '往上托'], ['收回胸前', '左邊拉弓', '收回胸前', '右邊拉弓'], ['放下', '左手上舉', '放下', '右手上舉'], ['轉回中間', '往左後看', '轉回中間', '往右後看'],
   ['回到中間', '往左傾', '回到中間', '往右傾'], ['慢慢起來', '手滑到膝蓋'], ['收回腰邊', '左拳往前', '收回腰邊', '右拳往前'], ['輕輕放下', '腳跟抬高']];
 POSES.brocade = [BPOSE[0][0], BPOSE[0][1], BPOSE[1][0], BPOSE[1][1]];
+// 少林八段錦：前三式和第五式同上；其他依頻道影片改成和緩版
+const TEE = { ...STAND, aL: 90, aR: 90, bL: 0, bR: 0 }, TOP = { ...STAND, arm: 2.5, aL: 150, aR: 150, bL: 72, bR: 72 }, PALM = { ...STAND, aL: 20, aR: 20, bL: 225, bR: 225 }, HIPS = { ...STAND, aL: 52, aR: 52, bL: -100, bR: -100 }, BELLY = { ...STAND, aL: 20, aR: 20, bL: -84, bR: -84 };
+const SPOSE = [
+  BPOSE[0], BPOSE[1], BPOSE[2],
+  [STAND, { ...STAND, yaw: -1, lean: -4, aL: 128, bL: 4, aR: 42, bR: 4 }, STAND, { ...STAND, yaw: 1, lean: 4, aR: 128, bR: 4, aL: 42, bL: 4 }],
+  BPOSE[4],
+  [HIPS, { ...HIPS, lean: -10 }, HIPS, { ...HIPS, lean: 10 }],
+  [TEE, TOP, PALM, { ...PALM, bend: .5 }],
+  [BELLY, TEE, TOP, { ...STAND, aL: 40, aR: 40, bL: -100, bR: -100 }],
+];
+const SSAY = [BSAY[0], BSAY[1], BSAY[2], ['轉回中間', '左手往斜上方', '轉回中間', '右手往斜上方'], BSAY[4], ['回到中間', '往左擺', '回到中間', '往右擺'], ['兩手打開', '頭頂合掌', '收到胸前', '輕輕點頭'], ['放在肚子上', '兩手打開', '畫到頭頂', '慢慢按下來']];
+POSES.shaolin = [SPOSE[3][0], SPOSE[3][1], SPOSE[6][2], SPOSE[6][1]];
 const GUIDE = {
   arms: { seq: POSES.arms, dur: [2.2, 2.2], say: ['吸氣，慢慢舉高', '吐氣，慢慢放下'],
     steps: ['坐在椅子前半段，背挺直，雙腳踩穩地面', '吸氣，雙手從身體前面慢慢舉高，舉過頭頂', '吐氣，雙手慢慢放下，回到大腿旁邊'],
@@ -749,9 +785,28 @@ BROCADE.forEach((F, i) => { GUIDE['b' + i] = { seq: BPOSE[i], dur: BPOSE[i].map(
 GUIDE.brocade = { seq: BPOSE.flat(), dur: BPOSE.flat().map(() => 1.5), say: BPOSE.flatMap((q, i) => q.map(() => `${i + 1}. ${BROCADE[i].name}`)),
   steps: BROCADE.map(F => `<b>${F.name}</b>：${F.do}`),
   tip: '這是給長輩的和緩版：不蹲馬步、不憋氣，坐著或扶著椅背都可以做。有高血壓、頭暈、骨質疏鬆，或腰、膝蓋、脖子不舒服，先問過醫師；第四式不要用力轉頭，第六式頭不要低過腰，第八式腳跟輕輕放、不要用力震。招式名稱是傳統說法，不代表療效。' };
+SHAOLIN.forEach((F, i) => { GUIDE['s' + i] = { seq: SPOSE[i], dur: SPOSE[i].map(() => F.kind === 'pray' || i === 7 ? 1.7 : 2), say: SPOSE[i].map((_, k) => SSAY[i][(k + 1) % SPOSE[i].length]) }; });
+GUIDE.shaolin = { seq: SPOSE.flat(), dur: SPOSE.flat().map(() => 1.5), say: SPOSE.flatMap((q, i) => q.map(() => `${i + 1}. ${SHAOLIN[i].name}`)),
+  steps: SHAOLIN.map(F => `<b>${F.name}</b>：${F.do}`),
+  tip: '影片裡的老師有弓步和彎腰到地的動作，長輩請照這裡的做法：不蹲、不彎腰，坐著或扶著椅背都可以。有高血壓、頭暈、骨質疏鬆，或腰、膝蓋、脖子不舒服，先問過醫師。招式名稱是傳統說法，不代表療效。' };
+GUIDE.openup = { seq: POSES.openup, dur: [2, 2, 2], say: ['吸氣，兩手舉高', '往兩旁打開', '吐氣，慢慢放下'],
+  steps: ['坐在椅子前半段，背挺直，兩手放在大腿上', '吸氣，兩手從前面慢慢舉高過頭', '兩手往左右兩旁打開，到肩膀高停一下', '吐氣，兩手慢慢放下來'],
+  tip: '順序是「舉高、打開、放下」，做完一輪算 1 下。肩膀會痛就舉到舒服的高度。' };
+GUIDE.sidebend = { seq: POSES.sidebend, dur: [1.8, 1.8, 1.8, 1.8], say: ['慢慢往左彎', '回到中間', '慢慢往右彎', '回到中間'],
+  steps: ['坐穩，兩腳踩地；站著做就雙腳打開和肩膀一樣寬', '兩手舉到頭上，手指輕輕互勾', '身體慢慢往一邊彎，感覺腰側有一點拉開，停一下', '回到中間，再換另一邊'],
+  tip: '往旁邊彎，不要往前倒，也不要憋氣。腰痛、頭暈或骨質疏鬆，彎小一點或先不做。' };
+GUIDE.kick = { seq: POSES.kick, dur: [1.6, 1.6, 1.6, 1.6], say: ['左腳往前伸直', '慢慢放下', '右腳往前伸直', '慢慢放下'],
+  steps: ['坐穩，背靠椅背，兩手扶著大腿或椅子', '一腳慢慢往前伸直，腳尖往上勾，停一下', '慢慢放下，再換另一腳'],
+  tip: '膝蓋痛就伸到舒服的高度，不用完全打直。椅子要放穩，不要坐有輪子的椅子。' };
+GUIDE.sideleg = { seq: POSES.sideleg, dur: [1.8, 1.8, 1.8, 1.8], say: ['左腳往旁邊抬', '慢慢放下', '右腳往旁邊抬', '慢慢放下'],
+  steps: ['椅子靠牆放穩，站在椅背後面，兩手扶好椅背', '身體站直，一腳慢慢往旁邊抬，低低的就可以', '慢慢放下站穩，再換另一腳'],
+  tip: '手一定要扶著椅背，旁邊最好有人陪。站不穩、頭暈或髖關節開過刀，請改做「坐姿伸腳」。' };
+GUIDE.cloud = { seq: POSES.cloud, dur: [2.4, 2.4], say: ['往右邊撥雲', '往左邊撥雲'],
+  steps: ['站穩，雙腳和肩膀一樣寬，膝蓋放鬆；也可以坐著做', '兩手放在胸前，一手高、一手低，像抱著一團雲', '兩手一起慢慢往一邊移，眼睛看著手，再移到另一邊'],
+  tip: '越慢越好，肩膀放鬆。只轉上半身，膝蓋不要跟著扭。' };
 GUIDE.reach = { seq: POSES.reach, dur: [1.4, 1.4], say: ['伸手摘左邊', '伸手摘右邊'],
   steps: ['坐穩或站穩，兩邊留出伸手的空間', '看到柑橘冒出來，伸手去碰它', '左右上下都會出現，一分鐘內摘越多越好'], tip: '不用急，一直碰不到的柑橘會自己換到近一點的地方。' };
-const figure = id => { const [a, b] = POSES[id].length > 2 ? [POSES[id][1], POSES[id][3]] : POSES[id], w = WHO[id]; return `<svg class="fig" viewBox="0 -2 120 140" aria-hidden="true"><g class="a">${chara(a, w)}</g><g class="b">${chara(b, w)}</g></svg>`; };
+const figure = id => { const Q = POSES[id], [a, b] = Q.length > 3 ? [Q[1], Q[3]] : Q.length > 2 ? [Q[1], Q[2]] : Q, w = WHO[id]; return `<svg class="fig" viewBox="0 -2 120 140" aria-hidden="true"><g class="a">${chara(a, w)}</g><g class="b">${chara(b, w)}</g></svg>`; };
 
 // 果樹：花苞位置用向日葵螺旋排在樹冠裡
 const MAXSLOT = 45;
@@ -809,7 +864,7 @@ $('heroArt').innerHTML = `<g transform="translate(112,6) scale(1.04)">${treeSVG(
 $('metList').textContent = EXERCISES.map(e => `${e.name} ${e.met}（${e.metRef}）`).join('、');
 
 // ---------- 設定 ----------
-const S = Object.assign({ cat: 'all', ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1, music: 1, calib: 1, align: 1, fs: 1 }, store.get('ldd-settings', {}));
+const S = Object.assign({ cat: 'all', ex: 'arms', kg: 60, target: 10, facing: 'user', voice: 1, players: 1, music: 1, calib: 1, align: 1, fs: 1, bro: 'brocade' }, store.get('ldd-settings', {}));
 function saveS() { store.set('ldd-settings', S); }
 function renderSettings() {
   const CN = Object.fromEntries(CATS.map(c => [c.id, c.name]));
@@ -829,19 +884,36 @@ function renderSettings() {
   const fade = () => cl.classList.toggle('more-r', cl.scrollLeft + cl.clientWidth < cl.scrollWidth - 4);
   if (sel && (sel.offsetLeft < cl.scrollLeft || sel.offsetLeft + sel.offsetWidth > cl.scrollLeft + cl.clientWidth)) cl.scrollLeft = sel.offsetLeft - 8;
   fade(); cl.onscroll = fade;
-  for (const id of ['facing', 'voice', 'players', 'music', 'calib', 'align', 'fs']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
+  for (const id of ['facing', 'voice', 'players', 'music', 'calib', 'align', 'fs', 'bro']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v) === String(S[id]));
   for (const b of $('coursePl').children) b.setAttribute('aria-pressed', String(+b.dataset.v === +S.players));
   $('recFile').setAttribute('capture', S.facing);
   const e = byId(S.ex), g = GUIDE[e.id];
   $('howT').textContent = `${e.name}：${AR_GAME[e.id]}`;
   $('howSteps').innerHTML = g.steps.map(x => `<li>${x}</li>`).join('');
   $('howTip').textContent = `小提醒：${g.tip}`;
+  const vq = VIDEOS[e.id]; $('howRef').hidden = !vq; $('vidBtn').hidden = inFrame; $('vidLink').hidden = !inFrame; if (vq) $('vidLink').href = vidUrl(vq);
   const np = +S.players || 1;
   $('kgLabel').textContent = np > 1 ? '平均體重（算大卡用）' : '體重（算大卡用）';
   $('pHint').textContent = np > 1 ? `每人目標 ${e.total || S.target} ${e.unit || '下'}，全隊一起摘 ${(e.total || S.target) * np} 顆。手機或平板橫放、放遠一點（3–4 步），大家並排、彼此隔一個手臂寬，全部都要入鏡；接電視或投影大家看得更清楚。` : '';
   $('goLive').textContent = np > 1 ? `開始：${np} 人一起${e.name}` : e.guided ? `開始：${e.name}（八式，約 4 分鐘）` : e.timed ? `開始：${e.name} ${e.timed} 秒` : e.hold ? `開始：${e.name}（站穩 ${e.hold} 秒 1 顆，共 ${S.target} 顆）` : `開始：${e.name} ${S.target} 下`;
   $('goRec').textContent = `錄一段「${e.name}」`;
 }
+// 老師示範影片（YouTube「Duck Chen」頻道，公開影片，用 YouTube 自己的播放器播放）
+const VIDEOS = { shaolin: { list: 'PLDsmJePC2PYS5Wq_BSPCpw6Mz35CbgtQJ', t: '少林八段錦（9 支影片）' }, openup: { v: 'iBhpmi9zCeQ', t: '變形金剛操' }, sidebend: { v: 'nt2s366muBE', t: '拉筋操：左右體側伸展' }, kick: { v: 'rKIkABpJBps', t: '伸腳運動' }, sideleg: { v: 'Jy2FhbCGin8', t: '祥龍十八腿：側抬腿（樂齡版）' }, cloud: { v: 'JB4O6mpAsBo', t: '太極：雲手' }, swing: { v: 'lotTiv9hvyY', t: '平甩示範' } };
+const vidUrl = q => (q.list ? `https://www.youtube.com/playlist?list=${q.list}` : `https://www.youtube.com/watch?v=${q.v}`);
+function openVideo(id) {
+  const q = VIDEOS[id]; if (!q) return;
+  let d = $('vidDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'vidDlg'; document.body.appendChild(d);
+    d.addEventListener('close', () => { d.innerHTML = ''; });                      // 關掉就停止播放
+    d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('[data-close]')) d.close(); });
+  }
+  const src = q.list ? `https://www.youtube-nocookie.com/embed/videoseries?list=${q.list}&hl=zh-TW` : `https://www.youtube-nocookie.com/embed/${q.v}?rel=0&playsinline=1&hl=zh-TW`;
+  d.innerHTML = `<header><b>${q.t}</b><button class="btn" type="button" data-close>關閉</button></header><iframe src="${src}" title="${q.t}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><footer>影片來源：YouTube「Duck Chen」頻道。看不到影片？<a href="${vidUrl(q)}" target="_blank" rel="noopener">到 YouTube 打開</a></footer>`;
+  d.showModal();
+}
+$('vidBtn').addEventListener('click', () => openVideo(S.ex));
 $('catList').addEventListener('click', ev => { const b = ev.target.closest('[data-cat]'); if (b) { S.cat = b.dataset.cat; saveS(); renderSettings(); } });
 $('exList').addEventListener('click', ev => { const b = ev.target.closest('[data-ex]'); if (b) { S.ex = b.dataset.ex; saveS(); renderSettings(); } });
 document.addEventListener('click', ev => {
@@ -854,9 +926,9 @@ for (const k of ['kg', 'target']) $(k).addEventListener('change', () => {
   const lim = k === 'kg' ? [30, 150] : [5, 60];
   S[k] = Math.max(lim[0], Math.min(lim[1], Math.round(+$(k).value) || S[k])); saveS(); renderSettings();
 });
-for (const id of ['facing', 'voice', 'players', 'music', 'calib', 'align', 'fs']) $(id).addEventListener('click', ev => {
+for (const id of ['facing', 'voice', 'players', 'music', 'calib', 'align', 'fs', 'bro']) $(id).addEventListener('click', ev => {
   const b = ev.target.closest('[data-v]'); if (!b) return;
-  S[id] = id === 'facing' ? b.dataset.v : +b.dataset.v; saveS(); renderSettings();
+  S[id] = id === 'facing' || id === 'bro' ? b.dataset.v : +b.dataset.v; saveS(); renderSettings(); if (id === 'bro') renderCourseList();
 });
 
 // 在 Claude 預覽頁裡相機會被擋；放到自己的網站（https）才能即時開相機
@@ -900,10 +972,12 @@ const COURSE = [
   { ex: 'wings', sec: 90, name: '暖身：展翅擴胸' }, { ex: 'march', sec: 90, name: '暖身：原地踏步' }, { ex: 'brocade' }, { name: '休息喝水', sec: 60 },
   { ex: 'swing', sec: 90 }, { ex: 'sway', sec: 60, name: '遊戲：搖果樹' }, { ex: 'reach', sec: 60, name: '遊戲：打柑橘' }, { ex: 'zhuang', sec: 60, name: '收操：抱球深呼吸' },
 ];
-const courseName = c => c.name || byId(c.ex).name;
+const segEx = c => (c.ex === 'brocade' && S.bro === 'shaolin' ? 'shaolin' : c.ex);   // 課表的八段錦用哪一套，在進階設定選
+const courseName = c => c.name || byId(segEx(c)).name;
 const K_COURSE = +window.__courseK || 1;   // 測試時縮短時間用
 $('courseSec').hidden = !LIVE;
-$('courseList').innerHTML = COURSE.map((c, i) => `<li>${i + 1}. ${courseName(c)}</li>`).join('');
+const renderCourseList = () => { $('courseList').innerHTML = COURSE.map((c, i) => `<li>${i + 1}. ${courseName(c)}</li>`).join(''); };
+renderCourseList();
 $('goLive').hidden = !LIVE; $('goRec').hidden = LIVE; $('goRec2').hidden = !LIVE;
 const SITE = 'https://chinganchen-web.github.io/orange/';
 // LINE、Facebook、Instagram 等 App 內建瀏覽器常常不給網頁用相機
@@ -1079,17 +1153,19 @@ const Music = (() => {
 const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
 let sess = null;
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
-const KEY = { arms: [15, 16], wings: [15, 16], stand: [23, 24, 25, 26], march: [25, 26], sway: [0], reach: [15, 16], zhuang: [13, 14, 15, 16], swing: [15, 16], brocade: [15, 16] };
+const KEY = { arms: [15, 16], wings: [15, 16], stand: [23, 24, 25, 26], march: [25, 26], sway: [0], reach: [15, 16], zhuang: [13, 14, 15, 16], swing: [15, 16], brocade: [15, 16], shaolin: [15, 16], openup: [15, 16], sidebend: [15, 16], cloud: [15, 16], kick: [27, 28], sideleg: [27, 28] };
 const PCOL = ['#ff8a1c', '#3fa9f5', '#ff5fa2', '#8fd14f'];
 const PNAME = ['1號', '2號', '3號', '4號'];
 const isReach = () => sess.ex.id === 'reach';
+const curF = () => (sess.ex.guided ? FORMS[sess.ex.id][sess.form] : MOVES[sess.ex.id]);   // 八段錦的這一式，或重複做的同一個動作
+const demoId = () => (sess.ex.guided ? (sess.ex.id === 'shaolin' ? 's' : 'b') + sess.form : sess.ex.id);
 const upPosOf = p => { const R = RULES[sess.ex.id]; if (!R) return 1; return ((p && p.up != null ? p.up : R.up) - R.lo) / (R.hi - R.lo); };
 const mirrored = () => sess.mode === 'live' && S.facing === 'user';
 const teamCount = () => sess.players.reduce((s, p) => s + p.count, 0);
 const pActive = p => p.base.sec + (p.st ? p.st.active : 0);
 // 上課時每個動作強度不同：前面做完的先結算在 base，現在這個動作另外算
 const pKcal = p => p.base.kc + kcal(sess.ex.met, sess.kg, p.st ? p.st.active : 0);
-const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打開，摘兩邊的柑橘', stand: '站起來，頭碰到上面的柑橘', march: '膝蓋抬高，踢到柑橘', sway: '身體左右傾，頭碰兩邊的柑橘', reach: '伸手去碰冒出來的柑橘', zhuang: '雙手抱住柑橘，站穩 5 秒摘 1 顆', swing: '兩手往前甩，碰到前面的柑橘', brocade: '八式照順序做，畫面會一式一式帶著你' };
+const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打開，摘兩邊的柑橘', stand: '站起來，頭碰到上面的柑橘', march: '膝蓋抬高，踢到柑橘', sway: '身體左右傾，頭碰兩邊的柑橘', reach: '伸手去碰冒出來的柑橘', zhuang: '雙手抱住柑橘，站穩 5 秒摘 1 顆', swing: '兩手往前甩，碰到前面的柑橘', brocade: '八式照順序做，畫面會一式一式帶著你', shaolin: '八式照順序做，畫面會一式一式帶著你', openup: '手舉高、打開、放下，跟著柑橘走', sidebend: '手舉高往兩邊彎，摘旁邊的柑橘', kick: '腳往前伸直，踢到柑橘', sideleg: '腳往旁邊抬，碰到柑橘', cloud: '兩手往左右移，撥到兩邊的柑橘' };
 
 function show(id) {
   for (const v of ['home', 'play', 'result']) $(v).hidden = v !== id; window.scrollTo(0, 0);
@@ -1167,7 +1243,7 @@ async function start(source, course = false, res = null) {
     mode: source === 'live' ? 'live' : 'file', t0: 0, counting: false, phase: 'prep', lastVT: -1, stopped: false, celebrated: false, file: source instanceof File ? source : null };
   if (window.__ldd) window.__ldd.sess = sess;
   $('play').classList.toggle('group', n > 1);
-  $('play').classList.toggle('timed', !!ex.timed);
+  $('play').classList.toggle('timed', !!ex.timed); $('play').classList.toggle('legs', ex.id === 'kick' || ex.id === 'sideleg');
   $('pName').textContent = course ? '今天的課' : n > 1 ? `${ex.name}・${n} 人` : ex.name;
   if (course) sess.celebrated = true;
   $('play').classList.remove('resting');
@@ -1242,6 +1318,7 @@ const ALMSG = {
   in: k => (k === 'seat' ? '請坐到人形裡' : '請站到人形裡'),
   hips: () => '往後退一點，讓腰部也入鏡',
   knees: () => '往後退一點，讓膝蓋也入鏡',
+  feet: () => '往後退一點，讓兩隻腳也入鏡',
   near: () => '再靠近手機一點',
   back: () => '離手機遠一點',
   right: () => (mirrored() ? '往右邊移一點' : '請往畫面右邊移一點'),
@@ -1250,7 +1327,7 @@ const ALMSG = {
   low: () => '手機放低一點，跟胸口差不多高',
 };
 function checkAlign(poses, G) {
-  const slots = alignSlots(G), legs = sess.ex.id === 'stand' || sess.ex.id === 'march' || !!sess.ex.guided || !!sess.course;
+  const slots = alignSlots(G), feet = sess.ex.id === 'kick' || sess.ex.id === 'sideleg', legs = sess.ex.id === 'stand' || sess.ex.id === 'march' || !!sess.ex.guided || !!sess.course;
   // 左右位置用髖部中點判斷（身體左右傾時肩膀會動，髖部比較穩）
   const bodies = poses.map(lm => { const P = mapper(lm, G), B = bodyFrame(P), lh = P(23), rh = P(24); return { P, B, hx: B && lh.v && rh.v ? (lh.x + rh.x) / 2 : B && B.mx }; }).filter(b => b.B), used = new Set();
   return slots.map(s => {
@@ -1261,6 +1338,7 @@ function checkAlign(poses, G) {
     const { P, B, hx } = bodies[best], bad = why => ({ ...s, ok: false, why });
     if (!P(23).v || !P(24).v) return bad('hips');
     if (legs && !P(25).v && !P(26).v) return bad('knees');
+    if (feet && !sess.course && (!P(27).v || !P(28).v)) return bad('feet');
     const r = B.T / s.T;
     if (r < .72) return bad('near');
     if (r > 1.38) return bad('back');
@@ -1423,11 +1501,20 @@ function bodyFrame(P) {
   const T = hips ? Math.hypot(mx - (lh.x + rh.x) / 2, my - (lh.y + rh.y) / 2) : sw * 1.6;
   return { ls, rs, sw, mx, my, T, cy: hips ? (my + (lh.y + rh.y) / 2) / 2 : my + T / 2 };
 }
-function arTargets(P, B) {
+function arTargets(P, B, pl) {
   const id = sess.ex.id, { ls, rs, sw, mx, my, T } = B, out = s => Math.sign(s.x - mx) || 1;
-  if (id === 'brocade') {
-    const F = BROCADE[sess.form], top = [ls, rs].map(s => ({ x: s.x + out(s) * 0.12 * sw, y: s.y - 1.0 * T, r: sw })), nz = P(0), kn = [P(25), P(26)];
+  const F = curF();
+  if (F) {
+    const hyp = P(23).v && P(24).v ? (P(23).y + P(24).y) / 2 : my + T, step = (pl && pl.st && pl.st.step) || 0;
+    const top = [ls, rs].map(s => ({ x: s.x + out(s) * 0.12 * sw, y: s.y - 1.0 * T, r: sw })), nz = P(0), kn = [P(25), P(26)];
     if (F.kind === 'both' || F.kind === 'single') return top;
+    if (F.kind === 'diag') return [ls, rs].map(s => ({ x: s.x + out(s) * 0.7 * T, y: s.y - 0.65 * T, r: sw }));
+    if (F.kind === 'sidebend') return [ls, rs].map(s => ({ x: mx + out(s) * 0.85 * T, y: my - 0.8 * T, r: sw }));
+    if (F.kind === 'cloud') return [ls, rs].map(s => ({ x: mx + out(s) * 1.05 * T, y: my + 0.2 * T, r: sw }));
+    if (F.kind === 'pray') return [step ? { x: mx, y: my + 0.3 * T, r: sw * 1.2 } : { x: mx, y: my - 1.05 * T, r: sw * 1.2 }];
+    if (F.kind === 'openup') return step === 0 ? top : [ls, rs].map(s => (step === 1 ? { x: s.x + out(s) * 1.0 * T, y: s.y - 0.05 * T, r: sw } : { x: s.x + out(s) * 0.3 * T, y: hyp, r: sw }));
+    if (F.kind === 'kick') return kn.map((k, i) => ({ x: (k.v ? k.x : [ls, rs][i].x) + out([ls, rs][i]) * 0.08 * T, y: (k.v ? k.y : hyp + 0.5 * T) + 0.2 * T, r: sw }));
+    if (F.kind === 'sideleg') return [23, 24].map((h, i) => ({ x: (P(h).v ? P(h).x : [ls, rs][i].x) + out([ls, rs][i]) * 0.8 * T, y: hyp + 1.45 * T, r: sw }));
     if (F.kind === 'bow') return [ls, rs].map(s => ({ x: s.x + out(s) * 1.0 * T, y: s.y - 0.05 * T, r: sw }));
     if (F.kind === 'turn') return [ls, rs].map(s => ({ x: s.x + out(s) * 0.55 * T, y: my - 0.4 * T, r: sw }));
     if (F.kind === 'lean') return [ls, rs].map(s => ({ x: mx + out(s) * 0.6 * T, y: my - 0.5 * T, r: sw }));
@@ -1509,8 +1596,8 @@ function burst(t, cols) {
 }
 // 這一下是哪一邊：手的動作看是哪一隻手；轉頭、傾身看頭往哪邊
 function brocadePick(p, st) {
-  const k = BROCADE[sess.form].kind;
-  if (k !== 'turn' && k !== 'lean') return st.side > 0 ? 0 : 1;
+  const k = curF().kind;
+  if (!['turn', 'lean', 'sidebend', 'cloud'].includes(k)) return st.side > 0 ? 0 : 1;
   // st.side 是相機原始畫面的左右；鏡像時相反。tg[0] 在 11 號肩膀那一側
   const toRight = (st.side > 0) !== mirrored();
   return (p.ar.tg[0].x > p.ar.tg[1].x) === toRight ? 0 : 1;
@@ -1519,7 +1606,7 @@ function arPick(p, st) {
   const A = p.ar; if (!A.tg.length) return;
   let picks = A.tg.map((_, i) => i);
   if (sess.ex.id === 'march' && A.tg.length === 2 && A.kneeY) picks = [A.kneeY[0] < A.kneeY[1] ? 0 : 1];
-  if (sess.ex.guided && BROCADE[sess.form].alt && A.tg.length === 2) picks = [brocadePick(p, st)];
+  if (curF()?.alt && A.tg.length === 2) picks = [brocadePick(p, st)];
   if (sess.ex.id === 'sway' && A.tg.length === 2 && A.nose) picks = [Math.hypot(A.tg[0].x - A.nose.x, A.tg[0].y - A.nose.y) < Math.hypot(A.tg[1].x - A.nose.x, A.tg[1].y - A.nose.y) ? 0 : 1];
   const now = performance.now(), cols = sess.n > 1 ? [PCOL[p.i], '#ffd34f', '#ffffff', '#ff8a1c'] : ['#ff8a1c', '#ffd34f', '#7be38f', '#ffffff'];
   for (const i of picks) { const t = A.tg[i]; if (!t) continue; if (!isReach()) A.gone[i] = now; burst(t, cols); flyToBasket(t.x, t.y); }
@@ -1558,9 +1645,9 @@ function draw(got, G) {
       const B = pl.B;
       if (B) {
         if (!isReach()) {
-          const tg = arTargets(P, B);
+          const tg = arTargets(P, B, pl);
           // 柑橘不要被螢幕邊緣切掉
-          tg.forEach(t => { const m = t.r * .5; t.x = Math.max(G.vx + m, Math.min(G.vx + G.vw - m, t.x)); });
+          tg.forEach(t => { const m = t.r * .5; t.x = Math.max(G.vx + m, Math.min(G.vx + G.vw - m, t.x)); t.y = Math.max(G.vy + m, Math.min(G.vy + G.vh - m, t.y)); });
           if (tg.length !== A.tg.length) A.tg = tg.map(t => ({ ...t }));
           else A.tg.forEach((t, i) => { t.x += (tg[i].x - t.x) * .3; t.y += (tg[i].y - t.y) * .3; t.r += (tg[i].r - t.r) * .3; });
         }
@@ -1803,8 +1890,8 @@ function courseSwitch(t) {
   });
   sess.formT = null; sess.form = 0; sess.formEnd = false; sess.formSum = undefined;
   if (seg.ex) {
-    sess.ex = byId(seg.ex);
-    const id = seg.ex, F = FLOOR[id], R = RULES[id];
+    sess.ex = byId(segEx(seg));
+    const id = sess.ex.id, F = FLOOR[id], R = RULES[id];
     // 上課不另外試做，門檻直接放寬一點，讓大部分長輩都摘得到
     sess.players.forEach(p => { p.up = F !== undefined && R ? F + (R.up - F) * .35 : null; p.counter = createCounter(id, p.up === null ? {} : { up: p.up }); });
     $('play').classList.toggle('timed', !!sess.ex.timed);
@@ -1878,8 +1965,8 @@ function renderCourse() {
 // ---------- 八段錦：一式一式帶，大家都做完就換；做不到的式子等 25 秒就先往下，不會卡住 ----------
 const FORM_INTRO = 3, FORM_WAIT = 25;
 function formStart(i, t, pre = '') {
-  const F = BROCADE[i];
-  sess.form = i; sess.formT = t; sess.formLast = t; sess.formDoneAt = 0; sess.introEnd = performance.now() + 8000;
+  const F = FORMS[sess.ex.id][i];
+  sess.form = i; sess.formT = t; sess.formLast = t; sess.formDoneAt = 0; sess.stillSaid = false; sess.introEnd = performance.now() + 8000;
   sess.players.forEach(p => { p.counter.setForm(i); p.st = p.st && { ...p.st, rep: false, formCount: 0, cue: null }; p.ar.tg = []; p.ar.gone = []; });
   $('pName').textContent = `第 ${i + 1} 式　${F.name}`;
   say(`${pre}${sess.course && i === 0 ? '接下來做八段錦。' : ''}第${'一二三四五六七八'[i]}式，${F.name}。${F.do}。`);
@@ -1889,12 +1976,13 @@ function formStart(i, t, pre = '') {
 function formTick(t) {
   if (sess.formT == null) { formStart(sess.form0 || 0, t); sess.form0 = 0; }
   if (t - sess.formT < FORM_INTRO) return false;
-  const F = BROCADE[sess.form], seen = sess.players.filter(p => p.st && p.st.visible), fc = sess.players.reduce((a, p) => a + ((p.st && p.st.formCount) || 0), 0);
+  const F = curF(), seen = sess.players.filter(p => p.st && p.st.visible), fc = sess.players.reduce((a, p) => a + ((p.st && p.st.formCount) || 0), 0);
   if (fc !== sess.formSum) { sess.formSum = fc; sess.formLast = t; }
   const done = seen.length > 0 && seen.every(p => p.st.formCount >= F.reps), stuck = t - Math.max(sess.formLast, sess.formT) > FORM_WAIT;
   if (done && !sess.formDoneAt) { sess.formDoneAt = t; ding(true); }
-  if (!stuck && !(sess.formDoneAt && t - sess.formDoneAt > 1.5)) return true;
-  if (sess.form === BROCADE.length - 1) { sess.formEnd = true; return false; }
+  if (sess.formDoneAt && F.still && !sess.stillSaid) { sess.stillSaid = true; say('兩手放在肚子上，眼睛輕輕閉起來，慢慢呼吸。'); }
+  if (!(stuck && !sess.formDoneAt) && !(sess.formDoneAt && t - sess.formDoneAt > (F.still || 1.5))) return true;
+  if (sess.form === FORMS[sess.ex.id].length - 1) { sess.formEnd = true; return false; }
   formStart(sess.form + 1, t, stuck && !done ? '沒關係，我們做下一式。' : '很好。');
   return false;
 }
@@ -1910,8 +1998,8 @@ function tickUI(t) {
     cue = lost.length ? `${lost.map(p => PNAME[p.i]).join('、')}請回到畫面裡` : teamCount() === 0 ? AR_GAME[sess.ex.id] : '';
   }
   if (sess.ex.guided) {
-    const F = BROCADE[sess.form], fc = Math.min(...P.filter(p => p.st && p.st.visible).map(p => p.st.formCount || 0), F.reps);
-    if (sess.formDoneAt) cue = '很好！換下一式';
+    const F = curF(), fc = Math.min(...P.filter(p => p.st && p.st.visible).map(p => p.st.formCount || 0), F.reps);
+    if (sess.formDoneAt) cue = F.still ? `兩手放在肚子上，慢慢呼吸（${Math.max(0, Math.ceil(F.still - (t - sess.formDoneAt)))}）` : '很好！換下一式';
     else if (sess.n > 1) cue = lostCue(P) || `${F.cue}（每人 ${F.reps} 下）`;
     else if (!P[0].st || P[0].st.visible) cue = `${(P[0].st && P[0].st.cue) || F.cue}（${fc}／${F.reps}）`;
   }
@@ -2333,7 +2421,7 @@ document.addEventListener('click', ev => {
 // ---------- 開機 ----------
 function boot(d) {
   if (d && typeof d === 'object') Object.assign(S, d);
-  demos.push({ svg: $('howFig'), cap: $('howSay'), id: () => S.ex }, { svg: $('dFig'), cap: $('dSay'), id: () => (sess ? (sess.ex.guided ? 'b' + sess.form : sess.ex.id) : S.ex) });
+  demos.push({ svg: $('howFig'), cap: $('howSay'), id: () => S.ex }, { svg: $('dFig'), cap: $('dSay'), id: () => (sess ? demoId() : S.ex) });
   requestAnimationFrame(demoTick);
   renderSettings(); renderLog(); renderJourney(); renderResume();
   if (!$('resume').hidden) $('resume').scrollIntoView({ block: 'center' });
