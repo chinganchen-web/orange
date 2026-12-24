@@ -106,6 +106,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
     <div class="course">
       <h2>今天的課</h2>
       <p>按一次就好，照順序帶大家做完，約 15 分鐘。全程都可以坐著做。</p>
+      <div class="resume" id="resume" hidden><b>上次的課還沒上完</b><span id="resumeTxt"></span><button class="btn" id="goResume" type="button">接著上課</button></div>
       <div class="cp"><span>幾個人一起上課？</span><div class="seg" id="coursePl"><button type="button" data-v="1">1 人</button><button type="button" data-v="2">2 人</button><button type="button" data-v="3">3 人</button><button type="button" data-v="4">4 人</button></div></div>
       <button class="btn" id="goCourse" type="button">開始今天的課</button>
       <ol id="courseList"></ol>
@@ -218,6 +219,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .course{padding:22px 20px;border-radius:26px;background:var(--leaf);color:#fff}
 .course h2{margin:0;font-size:clamp(32px,7vw,42px);color:var(--sun)}
 .course p{margin:6px 0 12px;font-size:20px}
+.course .resume{display:grid;gap:8px;margin:4px 0 16px;padding:14px 16px;border-radius:20px;background:#fff;color:var(--leaf);font-size:19px}
+.course .resume[hidden]{display:none}
+.course .resume b{font-size:24px}
 .course ol{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .course li{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.14);font-size:18px;font-weight:700}
 .course .cp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px;font-size:20px;font-weight:700}
@@ -379,6 +383,8 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .cue:empty{display:none}
 .plus{position:absolute;left:50%;top:40%;font-size:90px;font-weight:900;color:var(--sun);text-shadow:0 4px 0 #b85500;pointer-events:none;animation:plus .9s forwards}
 @keyframes plus{from{transform:translate(-50%,0) scale(.6);opacity:1}to{transform:translate(-50%,-90px) scale(1.2);opacity:0}}
+.halt{position:absolute;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:rgba(8,30,17,.86);font-size:clamp(24px,5vh,36px);font-weight:900;line-height:1.4}
+.halt[hidden]{display:none}.halt p{margin:0;max-width:22em}.halt .btn{font-size:24px}
 .ovl{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;background:rgba(8,30,17,.78);font-size:22px}
 .ovl b{font-size:clamp(90px,22vh,180px);font-weight:900;line-height:1;color:var(--sun)}
 .ovl p{margin:0;max-width:22em}
@@ -411,6 +417,7 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
   <div class="cue" id="cue" aria-live="polite"></div>
   <button class="btn ghost skipal" id="skipAlign" type="button" hidden>直接開始</button>
   <div class="ovl" id="ovl" hidden></div>
+  <div class="halt" id="halt" role="status" hidden></div>
 </div>
 
 <style>
@@ -584,9 +591,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261224-1240';
-import { EXERCISES, CATS, BROCADE, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261224-1240';
-const APP_V = '20261224-1240';
+import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261224-1830';
+import { EXERCISES, CATS, BROCADE, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261224-1830';
+const APP_V = '20261224-1830';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -949,6 +956,13 @@ async function fetchBytes(url, onP) {
   const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
+// 手機鎖屏或記憶體不夠時，會把繪圖環境（WebGL）收走，辨識就再也看不到人；收到通知就重新啟動
+function glCanvas() {
+  const ua = navigator.userAgent, saf = /Safari/.test(ua) && !/Chrome/.test(ua), v = +(ua.match(/Version\/(\d+)/) || [])[1];
+  const c = typeof OffscreenCanvas !== 'undefined' && (!saf || v >= 17) ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
+  try { c.addEventListener('webglcontextlost', () => { if (glCanvas.cur === c) healModel(); }); } catch {}
+  return (glCanvas.cur = c);
+}
 function loadModel() {
   return loading ||= (async () => {
     try {
@@ -965,7 +979,7 @@ function loadModel() {
       try { buf = await (inFrame ? getB64() : getTask()); } catch { buf = await (inFrame ? getTask() : getB64()); }
       setStatus('啟動辨識引擎…第一次要等一下');
       const fs = await vision.FilesetResolver.forVisionTasks(new URL('wasm', location.href).href);
-      const opt = d => ({ baseOptions: { modelAssetBuffer: buf, delegate: d }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      const opt = d => ({ canvas: glCanvas(), baseOptions: { modelAssetBuffer: buf, delegate: d }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
       try { LM = await vision.PoseLandmarker.createFromOptions(fs, opt('GPU')); }
       catch (e) { console.warn('GPU 不可用，改用 CPU', e); LM = await vision.PoseLandmarker.createFromOptions(fs, opt('CPU')); }
       setStatus('動作辨識已準備好', 'ready');
@@ -980,6 +994,7 @@ function loadModel() {
   })();
 }
 
+const AWAKE_MP4 = 'data:video/mp4;base64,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';
 // ---------- 聲音 ----------
 let AC = null, zhVoice = null;
 function unlockAudio() {
@@ -1079,7 +1094,7 @@ const AR_GAME = { arms: '雙手舉高，摘頭上的柑橘', wings: '兩手打�
 function show(id) {
   for (const v of ['home', 'play', 'result']) $(v).hidden = v !== id; window.scrollTo(0, 0);
   if (id !== 'play' && keptStream) { keptStream.getTracks().forEach(t => t.stop()); keptStream = null; vid.srcObject = null; }
-  if (id === 'home') exitFS();
+  if (id === 'home') { exitFS(); renderResume(); }
 }
 function overlay(html, wait, cls = '') { const o = $('ovl'); o.innerHTML = html; o.hidden = !html; o.className = cls ? `ovl ${cls}` : 'ovl'; if (wait) o.dataset.wait = 1; else delete o.dataset.wait; }
 
@@ -1143,12 +1158,12 @@ function renderJourney() {
 }
 
 let lastCourse = false;
-async function start(source, course = false) {
+async function start(source, course = false, res = null) {
   lastCourse = course;
-  qrRound++; showQR('');
-  enterFS(); unlockAudio();
-  const ex = byId(course ? COURSE[0].ex : S.ex), n = Math.max(1, Math.min(4, +S.players || 1));
-  sess = { ex, n, perTarget: course ? 150 : ex.total || S.target, target: (course ? 150 : ex.total || S.target) * n, form: 0, course: course ? { i: -1, done: 0, gap: 0, left: null } : null, kg: S.kg, players: Array.from({ length: n }, (_, i) => newPlayer(i, ex.id)), parts: [], seenN: 0,
+  qrRound++; showQR(''); halt('');
+  enterFS(); unlockAudio(); if (source === 'live') primeAwake();
+  const ex = byId(course ? COURSE[0].ex : S.ex), n = Math.max(1, Math.min(4, +(res ? res.n : S.players) || 1));
+  sess = { ex, n, perTarget: course ? 150 : ex.total || S.target, target: (course ? 150 : ex.total || S.target) * n, form: 0, course: course ? { i: -1, done: 0, gap: 0, left: null, res } : null, kg: S.kg, players: Array.from({ length: n }, (_, i) => newPlayer(i, ex.id)), parts: [], seenN: 0,
     mode: source === 'live' ? 'live' : 'file', t0: 0, counting: false, phase: 'prep', lastVT: -1, stopped: false, celebrated: false, file: source instanceof File ? source : null };
   if (window.__ldd) window.__ldd.sess = sess;
   $('play').classList.toggle('group', n > 1);
@@ -1168,22 +1183,19 @@ async function start(source, course = false) {
     if (sess.mode === 'live') {
       let stream = keptStream && keptStream.active ? keptStream : null;
       keptStream = null;
-      // 直拿用 4:3：左右看得比較寬，不用退那麼遠；橫放用 16:9
-      const big = innerWidth > innerHeight ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 960 }, height: { ideal: 720 } };
-      if (!stream) {
-        try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, ...big } }); }
-        catch (e) { if (!/Overconstrained|NotFound/.test(e.name)) throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }
-      }
+      if (!stream) stream = await openCam();
       if (sess.stopped) { stream.getTracks().forEach(t => t.stop()); return; }
       sess.stream = stream; if (vid.srcObject !== stream) vid.srcObject = stream; vid.muted = true;
       await vid.play();
-      try { sess.lock = await navigator.wakeLock?.request('screen'); } catch {}
+      keepAwake(); guard(sess);
       Music.start();
       loop();
       if (+S.align) { await alignPhase(); if (sess.stopped) return; }
       await countdown();
       if (sess.stopped) return;
       sess.players.sort((a, b) => (a.cx ?? 9) - (b.cx ?? 9)).forEach((p, i) => (p.i = i));
+      // 接著上課：把上次的次數和大卡還給每個人
+      if (res) { sess.players.forEach(p => { const b = res.pl[p.i]; if (b) { p.base = { count: +b.count || 0, sec: +b.sec || 0, kc: +b.kc || 0 }; p.count = p.base.count; } }); $('cNum').textContent = teamCount(); }
       renderPlayers();
       if (S.calib && !course && ex.id in FLOOR) { await calibrate(); if (sess.stopped) return; }
       sess.t0 = performance.now(); sess.phase = 'play'; sess.counting = true;
@@ -1588,42 +1600,172 @@ function draw(got, G) {
 }
 
 // 每一輪各自的迴圈：「再玩一次」換新的一輪時，舊的迴圈會自己停下來
+const DET_MS = matchMedia('(pointer:coarse)').matches ? 40 : 0;
 function loop(me = sess) {
   if (!me || me.stopped || me !== sess) return;
   const go = () => {
     if (me.stopped || me !== sess) return;
-    if (vid.readyState >= 2 && vid.currentTime !== sess.lastVT) {
-      sess.lastVT = vid.currentTime;
-      let poses = [];
-      if (LM) { try { const r = LM.detectForVideo(vid, performance.now()); poses = r.landmarks || []; } catch (e) { console.warn(e); } }
-      const now = performance.now(), G = frameGeom();
-      sess.seenN = poses.length;
-      const got = assign(poses, now);
-      sess.players.forEach((p, k) => { p.P = got[k] ? mapper(got[k], G) : null; p.B = p.P ? bodyFrame(p.P) : null; });
-      const ar = vid.videoWidth / vid.videoHeight || 1;
-      if (sess.phase === 'align') alignTick(poses, G, now);
-      if (sess.air) airTick(poses, G, now);
-      if (sess.mode === 'live' && sess.counting && sess.phase === 'play') endTick(poses, G, now); else if (sess.endB) sess.endB = null;
-      if (me !== sess || me.stopped) return;   // 空中按鈕剛換了新的一輪，這一格不用再畫
-      if (sess.phase === 'calib') sess.players.forEach((p, k) => { if (p.calCounter) { const st = p.calCounter.update(got[k], (now - (sess.calT0 || (sess.calT0 = now))) / 1000, ar); p.st = st; if (st.visible) p.calMax = Math.max(p.calMax, st.metric); } });
-      if (sess.counting) {
-        const t = sess.mode === 'live' ? (now - sess.t0) / 1000 : vid.currentTime;
-        const run = !sess.course || courseTick(t);
-        if (!sess.counting) { draw(got, G); loop(me); return; }
-        const go2 = run && (!sess.ex.guided || formTick(t));
-        if (go2) sess.players.forEach((p, k) => onState(p, isReach() ? reachUpdate(p, p.P, p.B, t, now) : p.counter.update(got[k], t, ar)));
-        if (run) tickUI(t);
-        if (!sess.course && sess.ex.timed && t >= sess.ex.timed) timeUp();
-        if (sess.formEnd && sess.course) { sess.formEnd = false; courseNext(t); }
-        if (sess.formEnd) { sess.formEnd = false; $('pName').textContent = sess.ex.name; if (sess.mode === 'live') { ding(true); confetti(); wrapUp('八式做完了！'); } }
-      }
-      draw(got, G);
-      if (window.__ldd) window.__ldd.frames = (window.__ldd.frames || 0) + 1, window.__ldd.lm = poses.length;
-    }
+    try { step(me); } catch (e) { me.errN = (me.errN || 0) + 1; if (me.errN < 5) console.warn('這一格出錯，跳過', e); }
+    if (me.frameAt !== me.frameWas) { me.frameWas = me.frameAt; me.fr = performance.now(); }
     loop(me);
   };
   if (sess.mode === 'file' && vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(go);
   else requestAnimationFrame(go);
+}
+function step(me) {
+  if (vid.readyState < 2 || vid.currentTime === sess.lastVT || (document.hidden && sess.mode === 'live')) return;
+  sess.lastVT = vid.currentTime;
+  const live = sess.mode === 'live', now = performance.now(), G = frameGeom();
+  // 中間停過（鎖屏、切到別的程式、相機重開）就把時間接起來，停掉的時間不算
+  // 從「上一格做完」算起：裝置跑得慢、一格要很久，不能當成停住
+  if (live && me.fr && now - me.fr > 2500 && me.t0) { const lost = now - me.fr - 50; me.t0 += lost; if (me.asking) me.asking += lost; }
+  me.frameAt = now;
+  if (live && DET_MS && now - (me.detAt || 0) < DET_MS) { draw(me.got || [], G); return; }
+  me.detAt = now;
+  let poses = [];
+  if (LM) {
+    try { poses = LM.detectForVideo(vid, performance.now()).landmarks || []; me.detErr = 0; }
+    catch (e) { me.detErr = (me.detErr || 0) + 1; if (me.detErr < 3) console.warn(e); if (me.detErr >= 20) { me.detErr = 0; healModel(); } }
+  }
+  sess.seenN = poses.length;
+  const got = me.got = assign(poses, now);
+  sess.players.forEach((p, k) => { p.P = got[k] ? mapper(got[k], G) : null; p.B = p.P ? bodyFrame(p.P) : null; });
+  const ar = vid.videoWidth / vid.videoHeight || 1;
+  if (sess.phase === 'align') alignTick(poses, G, now);
+  if (sess.air) airTick(poses, G, now);
+  if (live && sess.counting && sess.phase === 'play') endTick(poses, G, now); else if (sess.endB) sess.endB = null;
+  if (me !== sess || me.stopped) return;   // 空中按鈕剛換了新的一輪，這一格不用再畫
+  if (sess.phase === 'calib') sess.players.forEach((p, k) => { if (p.calCounter) { const st = p.calCounter.update(got[k], (now - (sess.calT0 || (sess.calT0 = now))) / 1000, ar); p.st = st; if (st.visible) p.calMax = Math.max(p.calMax, st.metric); } });
+  if (sess.counting) {
+    const t = live ? (now - sess.t0) / 1000 : vid.currentTime;
+    const run = !sess.course || courseTick(t);
+    if (!sess.counting) { draw(got, G); return; }
+    const go2 = run && (!sess.ex.guided || formTick(t));
+    if (go2) sess.players.forEach((p, k) => onState(p, isReach() ? reachUpdate(p, p.P, p.B, t, now) : p.counter.update(got[k], t, ar)));
+    if (run) tickUI(t);
+    if (!sess.course && sess.ex.timed && t >= sess.ex.timed) timeUp();
+    if (sess.formEnd && sess.course) { sess.formEnd = false; courseNext(t); }
+    if (sess.formEnd) { sess.formEnd = false; $('pName').textContent = sess.ex.name; if (live) { ding(true); confetti(); wrapUp('八式做完了！'); } }
+  }
+  draw(got, G);
+  me.frameAt = performance.now();   // 辨識很慢的手機，不要誤以為相機停了
+  if (window.__ldd) window.__ldd.frames = (window.__ldd.frames || 0) + 1, window.__ldd.lm = poses.length;
+}
+
+// ---------- 不讓運動中斷：螢幕不休眠、相機停了自動接回、辨識停了重新啟動 ----------
+const halt = (html, btn = '') => { const h = $('halt'); h.innerHTML = html ? `<p>${html}</p>${btn}` : ''; h.hidden = !html; };
+async function openCam() {
+  // 直拿用 4:3：左右看得比較寬，不用退那麼遠；橫放用 16:9
+  const big = innerWidth > innerHeight ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 960 }, height: { ideal: 720 } };
+  try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, ...big } }); }
+  catch (e) { if (!/Overconstrained|NotFound/.test(e.name)) throw e; return navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }
+}
+// 螢幕不休眠：先用瀏覽器的功能；舊手機沒有，或 iPhone 從主畫面打開（iOS 18.4 以前無效），改播一段無聲小影片
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const IOSV = +((navigator.userAgent.match(/OS (\d+)_(\d+)/) || []).slice(1, 3).join('.') || 99);
+const LOCK_OK = 'wakeLock' in navigator && !(IOS && STANDALONE && IOSV < 18.4);
+let awakeVid = null;
+function primeAwake(force) {
+  if ((LOCK_OK && !force) || awakeVid && !awakeVid.paused) return;
+  if (!awakeVid) {
+    awakeVid = document.createElement('video'); awakeVid.setAttribute('playsinline', ''); awakeVid.loop = true; awakeVid.title = '樂齡動一動';
+    awakeVid.src = AWAKE_MP4;
+  }
+  const q = awakeVid.play(); if (q && q.catch) q.catch(() => {});
+}
+async function keepAwake(me = sess) {
+  if (!me || me.stopped || me.mode !== 'live' || document.hidden) return;
+  if (!LOCK_OK) return primeAwake();
+  if (me.lock && !me.lock.released) return;
+  try { const l = await navigator.wakeLock.request('screen'); if (me.stopped) l.release(); else me.lock = l; } catch { primeAwake(true); }
+}
+const within = (q, ms) => Promise.race([q, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+function guard(me) {
+  me.frameAt = performance.now();
+  const iv = setInterval(() => {
+    if (me.stopped || me !== sess) return clearInterval(iv);
+    if (document.hidden) return;
+    const now = performance.now();
+    if (now - (me.awakeAt || 0) > 5000) {
+      me.awakeAt = now; keepAwake(me);
+      if (AC && AC.state !== 'running' && AC.state !== 'closed') AC.resume().catch(() => {});
+    }
+    const tr = me.stream && me.stream.getVideoTracks()[0], idle = now - Math.max(me.frameAt, me.wakeAt || 0);
+    if (me.heal === 'on') return;
+    if (me.heal === 'wait') { if (me.retry && now - me.healAt > 8000) healCam(me); return; }
+    if (!tr || tr.readyState === 'ended' || idle > 5000) healCam(me);
+    else if (idle > 1500 && vid.paused) vid.play().catch(() => {});
+  }, 1000);
+}
+async function healCam(me) {
+  const again = me.heal === 'wait';
+  me.heal = 'on'; me.healAt = performance.now();
+  if (!again) { halt('相機停住了，正在重新打開…<br>請等一下，不用重來'); say('相機停住了，正在重新打開，請等一下。'); }
+  if (sess && sess.course) saveCourse('cam');
+  let st = null;
+  try {
+    if (me.stream) me.stream.getTracks().forEach(t => t.stop());
+    st = await within(openCam(), 10000);
+    if (me.stopped || me !== sess) { st.getTracks().forEach(t => t.stop()); return; }
+    me.stream = st; vid.srcObject = st; await within(vid.play(), 6000);
+    me.wakeAt = performance.now(); me.heal = ''; halt('');
+    if (window.__ldd) window.__ldd.healed = (window.__ldd.healed || 0) + 1;
+    say('相機好了，我們繼續。');
+  } catch (e) {
+    console.warn('相機', e);
+    if (me.stopped || me !== sess) return;
+    me.heal = 'wait'; me.healAt = performance.now(); me.retry = /NotReadable|Abort|timeout/.test(`${e.name} ${e.message}`);
+    halt('相機還沒辦法打開。<br>請按下面的按鈕，會從剛才的地方繼續。', '<button class="btn" type="button" data-act="recam">繼續運動</button>');
+  }
+}
+let modelBusy = false;
+async function healModel() {
+  if (modelBusy || !LM) return;
+  modelBusy = true;
+  const old = LM, me = sess && !sess.stopped ? sess : null, dbg = window.__ldd; LM = null; loading = null;
+  if (me) halt('動作辨識重新啟動中…<br>請等一下，不用重來');
+  try { old.close(); } catch {}
+  try {
+    await loadModel();
+    window.__ldd = { ...dbg, ready: true, detector: LM, remodel: ((dbg && dbg.remodel) || 0) + 1 };
+    if (me && me.n !== 1) { await LM.setOptions({ numPoses: me.n }); LM.__n = me.n; }
+    if (me && me === sess && !me.heal) halt('');
+  } catch (e) {
+    if (me && me === sess) { saveCourse('model'); halt('動作辨識停住了。<br>請重新打開頁面，再按「接著上課」。', '<button class="btn" type="button" data-act="reload">重新打開</button>'); }
+  }
+  modelBusy = false;
+}
+// 切到別的程式、螢幕關掉再回來
+let leaving = false;
+addEventListener('pagehide', () => { leaving = true; saveCourse('close'); });
+addEventListener('pageshow', () => { leaving = false; });
+document.addEventListener('visibilitychange', () => {
+  if (!sess || sess.stopped || sess.mode !== 'live') return;
+  if (document.hidden) { if (!leaving) saveCourse('hidden'); try { AC && AC.suspend(); speechSynthesis.cancel(); } catch {} return; }
+  sess.wakeAt = performance.now(); sess.awakeAt = 0;
+  try { AC && AC.resume().catch(() => {}); } catch {}
+  if (sess.heal !== 'wait') vid.play().catch(() => {});
+  keepAwake(sess);
+});
+
+// ---------- 課上到哪裡，隨時記在這台手機裡；中斷了可以接著上 ----------
+const CKEY = 'ldd-course-v1', CTTL = 3 * 3600e3;
+const WHY = { hidden: '手機螢幕關了，或切到別的程式', close: '頁面被關掉或重新整理', cam: '相機停住了', model: '動作辨識停住了' };
+function saveCourse(why = '') {
+  const c = sess && sess.course;
+  if (!c || c.i < 0 || c.over || sess.done || sess.stopped) return;
+  store.set(CKEY, { ts: Date.now(), len: COURSE.length, i: c.i, left: c.left, form: sess.formT != null ? sess.form : 0, n: sess.n, why,
+    pl: [...sess.players].sort((a, b) => a.i - b.i).map(p => ({ count: p.count, sec: Math.round(pActive(p)), kc: +pKcal(p).toFixed(3) })) });
+}
+const dropCourse = () => store.set(CKEY, null);
+function savedCourse() {
+  const r = store.get(CKEY, null);
+  return r && r.len === COURSE.length && r.i >= 0 && r.i < COURSE.length && Array.isArray(r.pl) && Date.now() - r.ts < CTTL ? r : null;
+}
+function renderResume() {
+  const r = LIVE ? savedCourse() : null;
+  $('resume').hidden = !r; $('goCourse').textContent = r ? '從頭開始' : '開始今天的課'; $('goCourse').classList.toggle('ghost', !!r);
+  if (r) $('resumeTxt').textContent = `停在第 ${r.i + 1} 段「${courseName(COURSE[r.i])}」，已摘 ${r.pl.reduce((a, p) => a + (+p.count || 0), 0)} 顆柑橘。${WHY[r.why] ? `（${WHY[r.why]}）` : ''}`;
 }
 
 function onState(p, st) {
@@ -1647,6 +1789,11 @@ const lostCue = P => { const l = P.filter(p => p.st && !p.st.visible && p.st.cue
 
 // ---------- 今天的課：照順序換動作，相機不中斷 ----------
 // sec 每一段幾秒；八段錦做完八式才換；rest 是休息。要改課表，改這裡就好
+// 換動作時的說明：下一個動作是什麼、怎麼做、還有幾秒
+function gapCard() {
+  const c = sess.course, seg = COURSE[c.i], how = seg.ex ? sess.ex.tip : '喝口水，坐著休息。覺得不舒服就到這裡，不用勉強。';
+  overlay(`<div class="nextBox"><b id="gapN">${Math.ceil(c.gap)}</b><div><p>${courseName(seg)}</p><p>${how}</p></div></div><button class="btn ghost" type="button" data-act="gap" style="color:#fff">${seg.ex ? '直接開始' : '不用休息，繼續'}</button>`, false, 'low');
+}
 function courseSwitch(t) {
   const c = sess.course, seg = COURSE[c.i];
   // 前一段先結算
@@ -1668,8 +1815,7 @@ function courseSwitch(t) {
   $('pName').textContent = `${c.i + 1}／${COURSE.length}　${courseName(seg)}`; $('cue').textContent = '';
   if (window.__ldd) window.__ldd.seg = c.i;
   if (seg.ex !== 'brocade') {
-    const how = seg.ex ? sess.ex.tip : '喝口水，坐著休息。覺得不舒服就到這裡，不用勉強。';
-    overlay(`<div class="nextBox"><b id="gapN">${Math.ceil(c.gap)}</b><div><p>${courseName(seg)}</p><p>${how}</p></div></div><button class="btn ghost" type="button" data-act="gap" style="color:#fff">${seg.ex ? '直接開始' : '不用休息，繼續'}</button>`, false, 'low');
+    gapCard(); const how = seg.ex ? sess.ex.tip : '喝口水，坐著休息。覺得不舒服就到這裡，不用勉強。';
     say(seg.ex ? `${c.i ? '接下來，' : '第一個動作，'}${seg.name || sess.ex.name}。${how}。` : how);
   } else overlay('');
   renderCourse(); renderPlayers();
@@ -1677,7 +1823,7 @@ function courseSwitch(t) {
 function courseNext(t) {
   const c = sess.course;
   if (c.i >= 0) { c.done = c.i + 1; ding(true); }
-  if (c.i === COURSE.length - 1) { overlay(''); renderCourse(); $('play').classList.remove('resting'); confetti(); return wrapUp('今天的課完成了！'); }
+  if (c.i === COURSE.length - 1) { c.over = true; dropCourse(); overlay(''); renderCourse(); $('play').classList.remove('resting'); confetti(); return wrapUp('今天的課完成了！'); }
   c.i++; courseSwitch(t);
 }
 // 手機看不到課表，右上角改顯示這一段還剩多久
@@ -1685,7 +1831,14 @@ const courseClock = t => (PHONE.matches && sess.course.left !== null ? mmss(Math
 // 回傳 true 表示現在可以計數
 function courseTick(t) {
   const c = sess.course;
-  if (c.i < 0) { c.last = t; courseNext(t); return false; }
+  if (c.i < 0) {
+    c.last = t;
+    const r = c.res; c.res = null;
+    if (!r) courseNext(t);
+    else { c.i = c.done = r.i; courseSwitch(t); if (c.left !== null && r.left > 0) c.left = Math.min(c.left, r.left); sess.form0 = r.form || 0; renderCourse(); }
+    saveCourse(); return false;
+  }
+  if (t - (c.saved || 0) > 5) { c.saved = t; saveCourse(); }
   const dt = Math.max(0, Math.min(.5, t - c.last)); c.last = t;
   $('pClock').textContent = courseClock(t);
   // 畫面上沒有人就暫停，回來再繼續（休息時不用）
@@ -1734,7 +1887,7 @@ function formStart(i, t, pre = '') {
 }
 // 回傳 true 表示現在可以計數（剛換式的前幾秒先看示範）
 function formTick(t) {
-  if (sess.formT == null) formStart(0, t);
+  if (sess.formT == null) { formStart(sess.form0 || 0, t); sess.form0 = 0; }
   if (t - sess.formT < FORM_INTRO) return false;
   const F = BROCADE[sess.form], seen = sess.players.filter(p => p.st && p.st.visible), fc = sess.players.reduce((a, p) => a + ((p.st && p.st.formCount) || 0), 0);
   if (fc !== sess.formSum) { sess.formSum = fc; sess.formLast = t; }
@@ -1803,6 +1956,39 @@ function wrapUp(title = '') {
 
 // ---------- 運動中的「結束」：放在最右邊那個人的右手下方，碰住 3 秒才算（做動作時手經過不會誤按） ----------
 const END_HOLD = 3000;
+const endHold = () => (sess && sess.endMs) || END_HOLD;
+const ASK_SEC = 15;
+function askStop() {
+  const me = sess; if (!me || me.asking) return;
+  me.asking = performance.now(); me.counting = false; endOff();
+  const side = d => (mirrored() ? d : `畫面${d}`);
+  let k = ASK_SEC;
+  overlay(`<p style="font-size:26px;font-weight:900">要下課嗎？</p><p style="font-size:20px">還要繼續的話不用按，<b id="askN" style="font-size:1.3em;color:var(--sun)">${k}</b> 秒後自動繼續。要下課，請用手碰${side('右邊')}的「下課」停 2 秒，或直接按：</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" data-act="stay">繼續上課</button><button class="btn ghost" type="button" data-act="leave" style="color:#fff">下課</button></div>`, false, 'low');
+  startAir([
+    { id: 'stay', label: '繼續上課', kind: 'orange', fire: () => askStay() },
+    { id: 'leave', label: '下課', kind: 'leaf', fire: () => askLeave() },
+  ]);
+  say(`要下課嗎？要下課，就用手碰${side('右邊')}的下課。還要繼續，等一下就會自動開始。`);
+  me.askIv = setInterval(() => {
+    if (me.stopped || me !== sess || !me.asking) return clearInterval(me.askIv);
+    if (document.hidden || me.heal || (me.air && me.air.btns.some(b => b.t0))) return;
+    k--; const e = $('askN'); if (e) e.textContent = k;
+    if (k <= 0) { me.endMs = Math.min(9000, endHold() + 3000); askStay(); }   // 沒人回答，多半是誤觸：之後要碰久一點才會再問
+  }, 1000);
+}
+function askStay() {
+  const me = sess; if (!me || !me.asking) return;
+  clearInterval(me.askIv); stopAir(); overlay('');
+  me.t0 += performance.now() - me.asking; me.asking = 0; me.endWait = true; me.counting = true;
+  if (me.course.gap > 0) gapCard();
+  say('好，我們繼續。');
+}
+function askLeave() {
+  const me = sess; if (!me || !me.asking) return;
+  clearInterval(me.askIv); stopAir(); overlay(''); me.asking = 0; me.course.over = true; dropCourse();
+  $('play').classList.remove('resting'); wrapUp('今天先上到這裡。');
+}
 function endOff() { if (sess) sess.endB = null; }
 function endTick(poses, G, now) {
   const bodies = poses.map(lm => { const P = mapper(lm, G); return { P, B: bodyFrame(P) }; }).filter(b => b.B);
@@ -1827,14 +2013,15 @@ function endTick(poses, G, now) {
   const inside = hands.some(h => Math.hypot(h.x - e.x, h.y - e.y) < e.r * 1.2);
   if (!inside) { e.x += (x - e.x) * .2; e.y += (y - e.y) * .2; e.r += (r - e.r) * .2; }
   e.seen = true;
+  if (sess.endWait) { if (inside) { e.t0 = 0; return; } sess.endWait = false; }   // 剛問過：手要先離開圓圈
   if (inside) {
     if (!e.t0) { e.t0 = now; ding(false); }
-    if (now - e.t0 >= END_HOLD) { if (window.__ldd) window.__ldd.ended = true; sess.endB = null; ding(true); wrapUp(); }
+    if (now - e.t0 >= endHold()) { if (window.__ldd) window.__ldd.ended = true; sess.endB = null; ding(true); if (sess.course) askStop(); else wrapUp(); }
   } else e.t0 = 0;
 }
 function drawEnd() {
   const e = sess.endB; if (!e || !e.seen) return;
-  const now = performance.now(), prog = e.t0 ? Math.min(1, (now - e.t0) / END_HOLD) : 0;
+  const now = performance.now(), prog = e.t0 ? Math.min(1, (now - e.t0) / endHold()) : 0;
   // 平常畫小一點不搶畫面，手碰到才放大；感應範圍不變
   const r = prog ? e.r : e.r * .58;
   ctx.save();
@@ -1844,7 +2031,7 @@ function drawEnd() {
   if (prog) { ctx.beginPath(); ctx.arc(e.x, e.y, r * 1.18, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2); ctx.lineWidth = Math.max(6, r * .18); ctx.lineCap = 'round'; ctx.strokeStyle = '#ffd34f'; ctx.stroke(); }
   const fs = Math.round(Math.max(15, r * .6));
   ctx.font = `900 ${fs}px "Noto Sans TC",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
-  ctx.fillText(prog ? String(Math.ceil((1 - prog) * END_HOLD / 1000)) : '結束', e.x, e.y);
+  ctx.fillText(prog ? String(Math.ceil((1 - prog) * endHold() / 1000)) : '結束', e.x, e.y);
   ctx.restore();
 }
 
@@ -1937,6 +2124,7 @@ let keptStream = null;
 // keep：再玩一次時相機不關，直接接著用
 function cleanup(keep = false) {
   if (!sess) return;
+  saveCourse();
   sess.stopped = true;
   if (sess.alignDone) sess.alignDone(true);
   Music.stop();
@@ -1951,6 +2139,8 @@ function cleanup(keep = false) {
   }
   if (sess.url) URL.revokeObjectURL(sess.url);
   try { sess.lock && sess.lock.release(); } catch {}
+  if (awakeVid && !keep) awakeVid.pause();
+  clearInterval(sess.askIv); halt('');
   try { speechSynthesis.cancel(); } catch {}
   overlay('');
 }
@@ -2029,7 +2219,7 @@ async function makeCard(snap, info) {
 
 async function finish(snap, direct = false) {
   if (!sess || sess.stopped || sess.done) return;
-  sess.done = true; stopAir(); endOff();
+  sess.done = true; stopAir(); endOff(); halt(''); if (sess.course) dropCourse();
   const ex = sess.ex, P = [...sess.players].sort((a, b) => a.i - b.i), group = sess.n > 1, nPl = sess.n;
   const reps = teamCount(), sec = Math.max(0, ...P.map(pActive)), kc = P.reduce((s, p) => s + pKcal(p), 0), kcs = P.map(pKcal), co = sess.course, exName = co ? '今天的課' : ex.name, unit = co ? '顆' : ex.unit || '下';
   // 用相機玩的時候：先在鏡頭畫面上看這一輪的結果，用手碰「再玩一次」或「看成績」；直接按「結束」就照舊到成績頁
@@ -2108,9 +2298,11 @@ async function finish(snap, direct = false) {
 function playAgain() { if (!sess) return; const c = !!sess.course; stopAir(); cleanup(true); start('live', c); }
 function toResult() { if (!sess) return; const line = sess.resultLine; stopAir(); cleanup(); show('result'); if (line) say(line); }
 
-$('stop').addEventListener('click', () => { if (sess && sess.done) toResult(); else if (sess && sess.phase !== 'play') { cleanup(); show('home'); renderLog(); } else if (sess && sess.counting) wrapUp(); else finish(null, true); });
+$('stop').addEventListener('click', () => { if (sess && sess.done) toResult(); else if (sess && sess.phase !== 'play') { cleanup(); show('home'); renderLog(); } else if (sess && sess.asking) askLeave(); else if (sess && sess.counting && sess.course) askStop(); else if (sess && sess.counting) wrapUp(); else finish(null, true); });
 $('goLive').addEventListener('click', () => start('live'));
 $('goCourse').addEventListener('click', () => start('live', true));
+$('goResume').addEventListener('click', () => { const r = savedCourse(); if (r) start('live', true, r); else { renderResume(); start('live', true); } });
+$('goResume').addEventListener('pointerdown', unlockAudio);
 // 看得到「今天的課」時，底部的開始按鈕先收回原位，不要蓋住它；自己選了動作才浮出來
 if (LIVE && 'IntersectionObserver' in window) {
   const goBar = document.querySelector('.go'); let picked = false, seen = true;
@@ -2132,6 +2324,10 @@ document.addEventListener('click', ev => {
   if (a.dataset.act === 'gap' && sess && sess.course) sess.course.gap = Math.min(sess.course.gap, .01);
   if (a.dataset.act === 'again') playAgain();
   if (a.dataset.act === 'result') toResult();
+  if (a.dataset.act === 'stay') askStay();
+  if (a.dataset.act === 'leave') askLeave();
+  if (a.dataset.act === 'recam' && sess && !sess.stopped) { enterFS(); unlockAudio(); primeAwake(); healCam(sess); }
+  if (a.dataset.act === 'reload') location.reload();
 });
 
 // ---------- 開機 ----------
@@ -2139,12 +2335,13 @@ function boot(d) {
   if (d && typeof d === 'object') Object.assign(S, d);
   demos.push({ svg: $('howFig'), cap: $('howSay'), id: () => S.ex }, { svg: $('dFig'), cap: $('dSay'), id: () => (sess ? (sess.ex.guided ? 'b' + sess.form : sess.ex.id) : S.ex) });
   requestAnimationFrame(demoTick);
-  renderSettings(); renderLog(); renderJourney();
+  renderSettings(); renderLog(); renderJourney(); renderResume();
+  if (!$('resume').hidden) $('resume').scrollIntoView({ block: 'center' });
   loadModel().catch(() => {});
 }
 // 有新版本就自動換成新版（GitHub Pages 會讓瀏覽器暫存舊頁 10 分鐘）
 if (!inFrame) fetch('version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-  if (j && j.v && j.v !== APP_V && !new URLSearchParams(location.search).has('v')) { const q = new URLSearchParams(location.search); q.set('v', j.v); location.replace(`${location.pathname}?${q}${location.hash}`); }
+  if (j && j.v && j.v !== APP_V && !(sess && !sess.stopped) && !new URLSearchParams(location.search).has('v')) { const q = new URLSearchParams(location.search); q.set('v', j.v); location.replace(`${location.pathname}?${q}${location.hash}`); }
 }).catch(() => {});
 $('appV').textContent = `版本 ${APP_V.slice(0, 4)}/${APP_V.slice(4, 6)}/${APP_V.slice(6, 8)} ${APP_V.slice(9, 11)}:${APP_V.slice(11, 13)}`;
 window.claude?.hot?.snapshot?.(() => ({ ...S }));
