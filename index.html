@@ -600,9 +600,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261224-1910';
-import { EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261224-1910';
-const APP_V = '20261224-1910';
+import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261224-2050';
+import { EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261224-2050';
+const APP_V = '20261224-2050';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -1084,13 +1084,26 @@ function ding(hi, who = 0) {
     o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .36);
   } catch {}
 }
-function say(text) {
+// keep：重要的說明，唸完以前不讓報數蓋掉；queue：接在後面唸；low：正在唸說明時就不唸（例如報數）
+let sayId = 0, voiceEnd = 0, voiceKeep = false, voiceLeft = 0, voiceRef = [];
+const voiceBusy = () => performance.now() < voiceEnd;
+function hush() { sayId++; voiceEnd = 0; voiceKeep = false; voiceLeft = 0; voiceRef = []; try { speechSynthesis.cancel(); } catch {} }
+function say(text, opt = {}) {
   if (!S.voice || !('speechSynthesis' in window)) return;
+  const now = performance.now(), busy = voiceBusy();
+  if (opt.low && busy && voiceKeep) return;
   try {
     zhVoice = zhVoice || speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^zh/i.test(v.lang)) || null;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; u.rate = 0.95; if (zhVoice) u.voice = zhVoice;
-    speechSynthesis.speak(u); Music.duck(Math.min(4, 0.6 + text.length * 0.18));
+    const append = !!opt.queue && busy, was = speechSynthesis.speaking || speechSynthesis.pending;
+    if (!append) { hush(); voiceKeep = !!opt.keep; } else if (opt.keep) voiceKeep = true;
+    const id = sayId, parts = text.match(/[^。]+。?/g) || [text];   // 一句一句唸：有些手機一次唸太長會自己斷掉
+    voiceLeft += parts.length;
+    const done = () => { if (id === sayId && --voiceLeft <= 0) { voiceEnd = 0; voiceKeep = false; } };
+    const go = () => { if (id !== sayId) return; for (const q of parts) { const u = new SpeechSynthesisUtterance(q); u.lang = 'zh-TW'; u.rate = 0.95; if (zhVoice) u.voice = zhVoice; u.onend = u.onerror = done; voiceRef.push(u); speechSynthesis.speak(u); } };
+    const est = 600 + text.length * 330;                            // 沒有收到「唸完了」時，用字數估
+    voiceEnd = (append ? voiceEnd : now) + est;
+    if (!append && was) setTimeout(go, 60); else go();              // 剛取消就馬上唸，有些手機會漏掉
+    Music.duck(Math.min(14, 0.6 + text.length * 0.22));
   } catch {}
 }
 
@@ -1238,7 +1251,7 @@ async function start(source, course = false, res = null) {
   lastCourse = course;
   qrRound++; showQR(''); halt('');
   enterFS(); unlockAudio(); if (source === 'live') primeAwake();
-  const ex = byId(course ? COURSE[0].ex : S.ex), n = Math.max(1, Math.min(4, +(res ? res.n : S.players) || 1));
+  const ex = byId(course ? COURSE[0].ex : res && res.solo ? res.solo : S.ex), n = Math.max(1, Math.min(4, +(res ? res.n : S.players) || 1));
   sess = { ex, n, perTarget: course ? 150 : ex.total || S.target, target: (course ? 150 : ex.total || S.target) * n, form: 0, course: course ? { i: -1, done: 0, gap: 0, left: null, res } : null, kg: S.kg, players: Array.from({ length: n }, (_, i) => newPlayer(i, ex.id)), parts: [], seenN: 0,
     mode: source === 'live' ? 'live' : 'file', t0: 0, counting: false, phase: 'prep', lastVT: -1, stopped: false, celebrated: false, file: source instanceof File ? source : null };
   if (window.__ldd) window.__ldd.sess = sess;
@@ -1271,7 +1284,7 @@ async function start(source, course = false, res = null) {
       if (sess.stopped) return;
       sess.players.sort((a, b) => (a.cx ?? 9) - (b.cx ?? 9)).forEach((p, i) => (p.i = i));
       // 接著上課：把上次的次數和大卡還給每個人
-      if (res) { sess.players.forEach(p => { const b = res.pl[p.i]; if (b) { p.base = { count: +b.count || 0, sec: +b.sec || 0, kc: +b.kc || 0 }; p.count = p.base.count; } }); $('cNum').textContent = teamCount(); }
+      if (res) { sess.players.forEach(p => { const b = res.pl[p.i]; if (b) { p.base = { count: +b.count || 0, sec: +b.sec || 0, kc: +b.kc || 0 }; p.count = p.base.count; } }); $('cNum').textContent = teamCount(); if (res.solo) sess.form0 = res.form || 0; }
       renderPlayers();
       if (S.calib && !course && ex.id in FLOOR) { await calibrate(); if (sess.stopped) return; }
       sess.t0 = performance.now(); sess.phase = 'play'; sess.counting = true;
@@ -1388,7 +1401,7 @@ function alignPhase() {
     sess.alignDone = skipped => {
       sess.alignDone = null; sess.al = null; sess.phase = 'prep';
       $('skipAlign').hidden = true; $('play').classList.remove('aligning'); $('cue').textContent = '';
-      if (!skipped && !sess.stopped) { say('很好，位置對了'); ding(true); }
+      if (!skipped && !sess.stopped) ding(true);
       res();
     };
     $('play').classList.add('aligning'); $('skipAlign').hidden = false;
@@ -1418,11 +1431,11 @@ function countdown() {
     let k = +S.align ? (sess.n > 1 ? 6 : 5) : (sess.n > 1 ? 10 : 8); const ex = sess.ex, g = GUIDE[ex.id];
     const draw = () => overlay(`<b>${k}</b><p><strong style="color:#ffd34f">${sess.course ? '今天的課，準備開始' : AR_GAME[ex.id]}</strong><br>請讓${sess.course ? '全身入鏡（坐著要看到膝蓋）' : ex.need}${sess.n > 1 ? `<br>大家並排，彼此隔一個手臂寬，${sess.n} 個人都要入鏡（已看到 ${Math.min(sess.seenN, sess.n)} 人）${PHONE.matches && innerHeight > innerWidth ? '<br><strong style="color:#ffd34f">手機橫放，畫面會更大</strong>' : ''}` : ''}</p><p style="font-size:19px;text-align:start">${sess.course ? '全程都可以坐著做。跟著爺爺奶奶的示範，累了就休息，不要勉強。' : ex.guided ? '坐著做也可以。跟著爺爺奶奶的示範，慢慢做、不要憋氣。' : g.steps.map((x, i) => `${i + 1}. ${x}`).join('<br>')}</p>`);
     const gs = sess.course ? '今天的課要開始了。全程可以坐著做，累了就休息' : ex.guided ? '八段錦，慢慢做，不要憋氣' : g.say.join('，');
-    draw(); say(sess.n > 1 ? `準備，大家並排站好。${gs}` : `準備。${gs}`);
+    draw(); say(sess.n > 1 ? `準備，大家並排站好。${gs}。` : `準備。${gs}。`, { keep: true });
     const iv = setInterval(() => {
       if (sess.stopped) { clearInterval(iv); overlay(''); return res(); }
-      k--; if (k <= 0) { clearInterval(iv); overlay(''); if (sess.course || !(S.calib && sess.ex.id in FLOOR)) { if (!sess.ex.guided && !sess.course) say('開始'); ding(true); } return res(); }
-      draw(); if (k <= 3) say(String(k));
+      k--; if (k <= 0) { clearInterval(iv); overlay(''); if (sess.course || !(S.calib && sess.ex.id in FLOOR)) { if (!sess.ex.guided && !sess.course) say('開始', { low: true }); ding(true); } return res(); }
+      draw(); if (k <= 3) say(String(k), { low: true });
     }, 1000);
   });
 }
@@ -1720,7 +1733,8 @@ function step(me) {
   const ar = vid.videoWidth / vid.videoHeight || 1;
   if (sess.phase === 'align') alignTick(poses, G, now);
   if (sess.air) airTick(poses, G, now);
-  if (live && sess.counting && sess.phase === 'play') endTick(poses, G, now); else if (sess.endB) sess.endB = null;
+  // 八段錦的手常停在腰旁邊（往下按、叉腰、扶椅背），正好是「結束」圓圈的位置，所以做八段錦時不放圓圈
+  if (live && sess.counting && sess.phase === 'play' && !sess.ex.guided) endTick(poses, G, now); else if (sess.endB) sess.endB = null;
   if (me !== sess || me.stopped) return;   // 空中按鈕剛換了新的一輪，這一格不用再畫
   if (sess.phase === 'calib') sess.players.forEach((p, k) => { if (p.calCounter) { const st = p.calCounter.update(got[k], (now - (sess.calT0 || (sess.calT0 = now))) / 1000, ar); p.st = st; if (st.visible) p.calMax = Math.max(p.calMax, st.metric); } });
   if (sess.counting) {
@@ -1732,7 +1746,7 @@ function step(me) {
     if (run) tickUI(t);
     if (!sess.course && sess.ex.timed && t >= sess.ex.timed) timeUp();
     if (sess.formEnd && sess.course) { sess.formEnd = false; courseNext(t); }
-    if (sess.formEnd) { sess.formEnd = false; $('pName').textContent = sess.ex.name; if (live) { ding(true); confetti(); wrapUp('八式做完了！'); } }
+    if (sess.formEnd) { sess.formEnd = false; $('pName').textContent = sess.ex.name; sess.over = true; dropCourse(); if (live) { ding(true); confetti(); wrapUp('八式做完了！'); } }
   }
   draw(got, G);
   me.frameAt = performance.now();   // 辨識很慢的手機，不要誤以為相機停了
@@ -1788,7 +1802,7 @@ async function healCam(me) {
   const again = me.heal === 'wait';
   me.heal = 'on'; me.healAt = performance.now();
   if (!again) { halt('相機停住了，正在重新打開…<br>請等一下，不用重來'); say('相機停住了，正在重新打開，請等一下。'); }
-  if (sess && sess.course) saveCourse('cam');
+  saveCourse('cam');
   let st = null;
   try {
     if (me.stream) me.stream.getTracks().forEach(t => t.stop());
@@ -1828,7 +1842,7 @@ addEventListener('pagehide', () => { leaving = true; saveCourse('close'); });
 addEventListener('pageshow', () => { leaving = false; });
 document.addEventListener('visibilitychange', () => {
   if (!sess || sess.stopped || sess.mode !== 'live') return;
-  if (document.hidden) { if (!leaving) saveCourse('hidden'); try { AC && AC.suspend(); speechSynthesis.cancel(); } catch {} return; }
+  if (document.hidden) { if (!leaving) saveCourse('hidden'); try { hush(); AC && AC.suspend(); } catch {} return; }
   sess.wakeAt = performance.now(); sess.awakeAt = 0;
   try { AC && AC.resume().catch(() => {}); } catch {}
   if (sess.heal !== 'wait') vid.play().catch(() => {});
@@ -1838,21 +1852,25 @@ document.addEventListener('visibilitychange', () => {
 // ---------- 課上到哪裡，隨時記在這台手機裡；中斷了可以接著上 ----------
 const CKEY = 'ldd-course-v1', CTTL = 3 * 3600e3;
 const WHY = { hidden: '手機螢幕關了，或切到別的程式', close: '頁面被關掉或重新整理', cam: '相機停住了', model: '動作辨識停住了' };
+const SKEY = 'ldd-forms-v1';   // 單獨做八段錦的進度，和「今天的課」分開記
 function saveCourse(why = '') {
-  const c = sess && sess.course;
-  if (!c || c.i < 0 || c.over || sess.done || sess.stopped) return;
-  store.set(CKEY, { ts: Date.now(), len: COURSE.length, i: c.i, left: c.left, form: sess.formT != null ? sess.form : 0, n: sess.n, why,
+  if (!sess || sess.done || sess.stopped || sess.over || sess.mode !== 'live') return;
+  const c = sess.course, solo = !c && sess.ex.guided;
+  if (c ? c.i < 0 || c.over : !solo || sess.formT == null) return;
+  store.set(c ? CKEY : SKEY, { ts: Date.now(), len: c ? COURSE.length : FORMS[sess.ex.id].length, solo: solo ? sess.ex.id : '', i: c ? c.i : 0, left: c ? c.left : null, form: sess.formT != null ? sess.form : 0, n: sess.n, why,
     pl: [...sess.players].sort((a, b) => a.i - b.i).map(p => ({ count: p.count, sec: Math.round(pActive(p)), kc: +pKcal(p).toFixed(3) })) });
 }
-const dropCourse = () => store.set(CKEY, null);
+const dropCourse = () => store.set(sess && !sess.course ? SKEY : CKEY, null);
 function savedCourse() {
-  const r = store.get(CKEY, null);
-  return r && r.len === COURSE.length && r.i >= 0 && r.i < COURSE.length && Array.isArray(r.pl) && Date.now() - r.ts < CTTL ? r : null;
+  const ok = r => r && Array.isArray(r.pl) && Date.now() - r.ts < CTTL && (r.solo ? FORMS[r.solo] && r.form >= 0 && r.form < FORMS[r.solo].length : r.len === COURSE.length && r.i >= 0 && r.i < COURSE.length);
+  return [store.get(CKEY, null), store.get(SKEY, null)].filter(ok).sort((a, b) => b.ts - a.ts)[0] || null;
 }
 function renderResume() {
-  const r = LIVE ? savedCourse() : null;
-  $('resume').hidden = !r; $('goCourse').textContent = r ? '從頭開始' : '開始今天的課'; $('goCourse').classList.toggle('ghost', !!r);
-  if (r) $('resumeTxt').textContent = `停在第 ${r.i + 1} 段「${courseName(COURSE[r.i])}」，已摘 ${r.pl.reduce((a, p) => a + (+p.count || 0), 0)} 顆柑橘。${WHY[r.why] ? `（${WHY[r.why]}）` : ''}`;
+  const r = LIVE ? savedCourse() : null, co = r && !r.solo;
+  $('resume').hidden = !r; $('goCourse').textContent = co ? '從頭開始' : '開始今天的課'; $('goCourse').classList.toggle('ghost', !!co);
+  if (!r) return;
+  $('resume').querySelector('b').textContent = co ? '上次的課還沒上完' : `上次的${byId(r.solo).name}還沒做完`; $('goResume').textContent = co ? '接著上課' : '接著做';
+  $('resumeTxt').textContent = `停在第 ${co ? `${r.i + 1} 段「${courseName(COURSE[r.i])}」` : `${r.form + 1} 式「${FORMS[r.solo][r.form].name}」`}，已摘 ${r.pl.reduce((a, p) => a + (+p.count || 0), 0)} 顆柑橘。${WHY[r.why] ? `（${WHY[r.why]}）` : ''}`;
 }
 
 function onState(p, st) {
@@ -1866,10 +1884,10 @@ function onState(p, st) {
   if (sess.n > 1) plus.style.color = PCOL[p.i];
   $('stage').appendChild(plus); setTimeout(() => plus.remove(), 950);
   arPick(p, st); setTimeout(() => { if (sess) { renderTree(); renderPlayers(); } }, 650); ding(false, p.i);
-  if (team === sess.target && !sess.celebrated) { sess.celebrated = true; const rs = mirrored() ? '右邊' : '畫面右邊'; say(`${sess.n > 1 ? `全隊摘到${team}顆` : team}，達成目標，太棒了！${sess.mode === 'live' ? `要結束，就用手碰${rs}的「結束」三秒。` : ''}`); confetti(); }
-  else if (sess.ex.guided) { if (sess.n === 1 && performance.now() > sess.introEnd) say(String(st.formCount)); }
-  else if (sess.n === 1 && !isReach()) say(sess.ex.hold ? `${team}顆` : String(team));
-  else if (team % 10 === 0) say(sess.n > 1 ? `大家一起摘了${team}顆！` : `${team}顆！`);
+  if (team === sess.target && !sess.celebrated && !sess.ex.guided) { sess.celebrated = true; const rs = mirrored() ? '右邊' : '畫面右邊'; say(`${sess.n > 1 ? `全隊摘到${team}顆` : team}，達成目標，太棒了！${sess.mode === 'live' ? `要結束，就用手碰${rs}的「結束」三秒。` : ''}`); confetti(); }
+  else if (sess.ex.guided) { if (sess.n === 1) say(String(st.formCount), { low: true }); }
+  else if (sess.n === 1 && !isReach()) say(sess.ex.hold ? `${team}顆` : String(team), { low: true });
+  else if (team % 10 === 0) say(sess.n > 1 ? `大家一起摘了${team}顆！` : `${team}顆！`, { low: true });
 }
 
 const lostCue = P => { const l = P.filter(p => p.st && !p.st.visible && p.st.cue); return l.length ? `${l.map(p => PNAME[p.i]).join('、')}請回到畫面裡` : ''; };
@@ -1903,7 +1921,7 @@ function courseSwitch(t) {
   if (window.__ldd) window.__ldd.seg = c.i;
   if (seg.ex !== 'brocade') {
     gapCard(); const how = seg.ex ? sess.ex.tip : '喝口水，坐著休息。覺得不舒服就到這裡，不用勉強。';
-    say(seg.ex ? `${c.i ? '接下來，' : '第一個動作，'}${seg.name || sess.ex.name}。${how}。` : how);
+    say(seg.ex ? `${c.i ? '接下來，' : '第一個動作，'}${seg.name || sess.ex.name}。${how}。` : how, { keep: true });
   } else overlay('');
   renderCourse(); renderPlayers();
 }
@@ -1942,7 +1960,7 @@ function courseTick(t) {
     const g = $('gapN'), v = String(Math.ceil(c.gap)); if (g && g.textContent !== v) g.textContent = v;
     if (c.gap > 0) return false;
     if (!COURSE[c.i].ex) { courseNext(t); return false; }
-    overlay(''); ding(true); say('開始');
+    overlay(''); ding(true); say('開始', { low: true });
   }
   if (c.left !== null) {
     c.left -= dt;
@@ -1962,26 +1980,46 @@ function renderCourse() {
   }).join('');
 }
 
-// ---------- 八段錦：一式一式帶，大家都做完就換；做不到的式子等 25 秒就先往下，不會卡住 ----------
-const FORM_INTRO = 3, FORM_WAIT = 25;
+// ---------- 八段錦：一式一式帶，大家都做完就換；做不到的式子等 35 秒就先往下，不會卡住 ----------
+const FORM_INTRO = 3, FORM_WAIT = 35;
 function formStart(i, t, pre = '') {
   const F = FORMS[sess.ex.id][i];
   sess.form = i; sess.formT = t; sess.formLast = t; sess.formDoneAt = 0; sess.stillSaid = false; sess.introEnd = performance.now() + 8000;
   sess.players.forEach(p => { p.counter.setForm(i); p.st = p.st && { ...p.st, rep: false, formCount: 0, cue: null }; p.ar.tg = []; p.ar.gone = []; });
   $('pName').textContent = `第 ${i + 1} 式　${F.name}`;
-  say(`${pre}${sess.course && i === 0 ? '接下來做八段錦。' : ''}第${'一二三四五六七八'[i]}式，${F.name}。${F.do}。`);
+  say(`${pre}${sess.course && i === 0 ? '接下來做八段錦。' : ''}第${'一二三四五六七八'[i]}式，${F.name}。${F.do}。`, { keep: true, queue: true });
+  if (!sess.course) saveCourse();
   if (window.__ldd) window.__ldd.form = i;
 }
 // 回傳 true 表示現在可以計數（剛換式的前幾秒先看示範）
 function formTick(t) {
   if (sess.formT == null) { formStart(sess.form0 || 0, t); sess.form0 = 0; }
+  const dt = Math.max(0, Math.min(.5, t - (sess.formPrev ?? t))); sess.formPrev = t;
+  const hold = () => { sess.formT += dt; sess.formLast += dt; if (sess.formDoneAt) sess.formDoneAt += dt; };
+  if (!sess.course) {
+    if (t - (sess.saved || 0) > 5) { sess.saved = t; saveCourse(); }
+    // 單獨做八段錦也一樣：看不到人就停在這一式等，不會自己跳過（上課時由 courseTick 處理）
+    sess.away = sess.seenN ? 0 : (sess.away || 0) + dt;
+    if (sess.away > 6) { if (!sess.paused) { sess.paused = true; say('先暫停，回到畫面裡就會繼續。'); } hold(); return false; }
+    if (sess.paused) { sess.paused = false; say('歡迎回來，我們繼續。'); }
+  }
   if (t - sess.formT < FORM_INTRO) return false;
   const F = curF(), seen = sess.players.filter(p => p.st && p.st.visible), fc = sess.players.reduce((a, p) => a + ((p.st && p.st.formCount) || 0), 0);
   if (fc !== sess.formSum) { sess.formSum = fc; sess.formLast = t; }
+  // 有人但身體沒全部入鏡：先等他調整位置（最多一分鐘），不要急著跳下一式
+  sess.unseen = seen.length ? 0 : (sess.unseen || 0) + dt;
+  if (!seen.length && sess.unseen < 60) sess.formLast += dt;
   const done = seen.length > 0 && seen.every(p => p.st.formCount >= F.reps), stuck = t - Math.max(sess.formLast, sess.formT) > FORM_WAIT;
   if (done && !sess.formDoneAt) { sess.formDoneAt = t; ding(true); }
-  if (sess.formDoneAt && F.still && !sess.stillSaid) { sess.stillSaid = true; say('兩手放在肚子上，眼睛輕輕閉起來，慢慢呼吸。'); }
-  if (!(stuck && !sess.formDoneAt) && !(sess.formDoneAt && t - sess.formDoneAt > (F.still || 1.5))) return true;
+  if (sess.formDoneAt && F.still && !sess.stillSaid) { sess.stillSaid = true; say('兩手放在肚子上，眼睛輕輕閉起來，慢慢呼吸。', { keep: true, queue: true }); }
+  const since = sess.formDoneAt ? t - sess.formDoneAt : 0;
+  if (!sess.formDoneAt && !stuck) return true;
+  if (sess.formDoneAt) {
+    // 換式前：動作收回來（最多等 5 秒）、說明唸完（這一式開始後最多等 25 秒）才換，不要做到一半就跳走
+    if (since <= (F.still || 1.5)) return true;
+    if (since < 5 && seen.some(p => p.st.phase === 'up')) return true;
+    if (voiceBusy() && t - sess.formT < 25) return true;
+  }
   if (sess.form === FORMS[sess.ex.id].length - 1) { sess.formEnd = true; return false; }
   formStart(sess.form + 1, t, stuck && !done ? '沒關係，我們做下一式。' : '很好。');
   return false;
@@ -2003,6 +2041,7 @@ function tickUI(t) {
     else if (sess.n > 1) cue = lostCue(P) || `${F.cue}（每人 ${F.reps} 下）`;
     else if (!P[0].st || P[0].st.visible) cue = `${(P[0].st && P[0].st.cue) || F.cue}（${fc}／${F.reps}）`;
   }
+  if (sess.paused) cue = '看不到人，先暫停。回到畫面裡就會繼續';
   if (cue && /換到近一點/.test(cue)) sess.cueUntil = performance.now() + 1800, sess.cueHold = cue;
   if (sess.cueHold && performance.now() < sess.cueUntil) cue = sess.cueHold;
   if ($('cue').textContent !== cue) $('cue').textContent = cue;
@@ -2029,11 +2068,14 @@ function timeUp() {
   sess.counting = false; say('時間到！'); ding(true);
   wrapUp('時間到！');
 }
-function wrapUp(title = '') {
+const BACK_SEC = 20;
+// back：手碰「結束」圓圈來的，可能是誤碰：20 秒沒選就回去繼續運動
+function wrapUp(title = '', back = false) {
   sess.counting = false; endOff();
-  if (sess.mode === 'live' && teamCount() > 0) {
+  if (sess.mode === 'live' && (teamCount() > 0 || back)) {
     const side = d => (mirrored() ? d : `畫面${d}`);
-    overlay(`<p style="font-size:24px;font-weight:900">${title ? `${title}　` : ''}要拍一張大合照嗎？</p><p style="font-size:19px">用手碰${side('左邊')}的「拍照」柑橘，或${side('右邊')}的「不拍」，停 2 秒就好。也可以直接按：</p>${CLOUD ? `<p style="font-size:17px">拍了會存到協會的雲端 ${CLOUD.days || 7} 天，讓大家掃 QR Code 拿照片。有人不想入鏡，請先離開畫面或選「不拍」。</p>` : ''}<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" data-act="photo">拍照</button><button class="btn ghost" type="button" data-act="nophoto" style="color:#fff">不用了，看成績</button></div>`, false, 'low');
+    if (back) backStart();
+    overlay(`${back ? `<p style="font-size:20px">還沒要結束？不用理它，<b id="backN" style="font-size:1.3em;color:var(--sun)">${BACK_SEC}</b> 秒後繼續運動</p>` : ''}<p style="font-size:24px;font-weight:900">${title ? `${title}　` : ''}要拍一張大合照嗎？</p><p style="font-size:19px">用手碰${side('左邊')}的「拍照」柑橘，或${side('右邊')}的「不拍」，停 2 秒就好。也可以直接按：</p>${CLOUD ? `<p style="font-size:17px">拍了會存到協會的雲端 ${CLOUD.days || 7} 天，讓大家掃 QR Code 拿照片。有人不想入鏡，請先離開畫面或選「不拍」。</p>` : ''}<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" data-act="photo">拍照</button><button class="btn ghost" type="button" data-act="nophoto" style="color:#fff">不用了，看成績</button>${back ? '<button class="btn ghost" type="button" data-act="goon" style="color:#fff">繼續運動</button>' : ''}</div>`, false, 'low');
     startAir([
       { id: 'photo', label: '拍照', kind: 'orange', fire: () => takePhoto() },
       { id: 'nophoto', label: '不拍', kind: 'leaf', fire: () => { overlay(''); finish(); } },
@@ -2046,6 +2088,22 @@ function wrapUp(title = '') {
 const END_HOLD = 3000;
 const endHold = () => (sess && sess.endMs) || END_HOLD;
 const ASK_SEC = 15;
+function backStart() {
+  const me = sess; me.asking = performance.now(); let k = BACK_SEC;
+  me.askIv = setInterval(() => {
+    if (me.stopped || me !== sess || !me.asking) return clearInterval(me.askIv);
+    if (document.hidden || me.heal || (me.air && me.air.btns.some(b => b.t0))) return;
+    k--; const e = $('backN'); if (e) e.textContent = k;
+    if (k <= 0) { me.endMs = Math.min(9000, endHold() + 3000); goOn(); }
+  }, 1000);
+}
+const askOff = () => { if (sess) { clearInterval(sess.askIv); sess.asking = 0; } };
+function goOn() {
+  const me = sess; if (!me || !me.asking || me.course) return;
+  clearInterval(me.askIv); stopAir(); overlay('');
+  me.t0 += performance.now() - me.asking; me.asking = 0; me.endWait = true; me.counting = true;
+  say('好，我們繼續。');
+}
 function askStop() {
   const me = sess; if (!me || me.asking) return;
   me.asking = performance.now(); me.counting = false; endOff();
@@ -2098,13 +2156,15 @@ function endTick(poses, G, now) {
   if (sess.endB && sess.endB.side !== side) sess.endB = null;
   const e = sess.endB || (sess.endB = { x, y, r, side, t0: 0 });
   const hands = bodies.flatMap(b => [15, 16, 19, 20].map(i => b.P(i)).filter(q => q.v));
-  const inside = hands.some(h => Math.hypot(h.x - e.x, h.y - e.y) < e.r * 1.2);
+  // 身體正往旁邊傾（例如搖果樹）時，手只是跟著掃過去，不算
+  const leaning = P(23).v && P(24).v && Math.abs(B.mx - (P(23).x + P(24).x) / 2) > B.T * .12;
+  const inside = !leaning && hands.some(h => Math.hypot(h.x - e.x, h.y - e.y) < e.r * 1.2);
   if (!inside) { e.x += (x - e.x) * .2; e.y += (y - e.y) * .2; e.r += (r - e.r) * .2; }
   e.seen = true;
   if (sess.endWait) { if (inside) { e.t0 = 0; return; } sess.endWait = false; }   // 剛問過：手要先離開圓圈
   if (inside) {
     if (!e.t0) { e.t0 = now; ding(false); }
-    if (now - e.t0 >= endHold()) { if (window.__ldd) window.__ldd.ended = true; sess.endB = null; ding(true); if (sess.course) askStop(); else wrapUp(); }
+    if (now - e.t0 >= endHold()) { if (window.__ldd) window.__ldd.ended = true; sess.endB = null; ding(true); if (sess.course) askStop(); else wrapUp('', true); }
   } else e.t0 = 0;
 }
 function drawEnd() {
@@ -2189,7 +2249,7 @@ function drawAir(G) {
 }
 function takePhoto() {
   if (!sess || sess.shooting) return;
-  sess.shooting = true; stopAir();
+  askOff(); sess.shooting = true; stopAir();
   let k = 3;
   const tickP = () => { overlay(`<b>${k}</b><p>大家看鏡頭，比個讚！</p>`, false, 'clear'); say(k === 3 ? '三' : k === 2 ? '二' : '一'); };
   tickP();
@@ -2229,7 +2289,7 @@ function cleanup(keep = false) {
   try { sess.lock && sess.lock.release(); } catch {}
   if (awakeVid && !keep) awakeVid.pause();
   clearInterval(sess.askIv); halt('');
-  try { speechSynthesis.cancel(); } catch {}
+  hush();
   overlay('');
 }
 
@@ -2307,7 +2367,7 @@ async function makeCard(snap, info) {
 
 async function finish(snap, direct = false) {
   if (!sess || sess.stopped || sess.done) return;
-  sess.done = true; stopAir(); endOff(); halt(''); if (sess.course) dropCourse();
+  askOff(); sess.done = true; stopAir(); endOff(); halt(''); if (sess.course || sess.ex.guided) dropCourse();
   const ex = sess.ex, P = [...sess.players].sort((a, b) => a.i - b.i), group = sess.n > 1, nPl = sess.n;
   const reps = teamCount(), sec = Math.max(0, ...P.map(pActive)), kc = P.reduce((s, p) => s + pKcal(p), 0), kcs = P.map(pKcal), co = sess.course, exName = co ? '今天的課' : ex.name, unit = co ? '顆' : ex.unit || '下';
   // 用相機玩的時候：先在鏡頭畫面上看這一輪的結果，用手碰「再玩一次」或「看成績」；直接按「結束」就照舊到成績頁
@@ -2386,10 +2446,10 @@ async function finish(snap, direct = false) {
 function playAgain() { if (!sess) return; const c = !!sess.course; stopAir(); cleanup(true); start('live', c); }
 function toResult() { if (!sess) return; const line = sess.resultLine; stopAir(); cleanup(); show('result'); if (line) say(line); }
 
-$('stop').addEventListener('click', () => { if (sess && sess.done) toResult(); else if (sess && sess.phase !== 'play') { cleanup(); show('home'); renderLog(); } else if (sess && sess.asking) askLeave(); else if (sess && sess.counting && sess.course) askStop(); else if (sess && sess.counting) wrapUp(); else finish(null, true); });
+$('stop').addEventListener('click', () => { if (sess && sess.done) toResult(); else if (sess && sess.phase !== 'play') { cleanup(); show('home'); renderLog(); } else if (sess && sess.asking && sess.course) askLeave(); else if (sess && sess.counting && sess.course) askStop(); else if (sess && sess.counting) wrapUp(); else finish(null, true); });
 $('goLive').addEventListener('click', () => start('live'));
 $('goCourse').addEventListener('click', () => start('live', true));
-$('goResume').addEventListener('click', () => { const r = savedCourse(); if (r) start('live', true, r); else { renderResume(); start('live', true); } });
+$('goResume').addEventListener('click', () => { const r = savedCourse(); if (r) start('live', !r.solo, r); else { renderResume(); start('live', true); } });
 $('goResume').addEventListener('pointerdown', unlockAudio);
 // 看得到「今天的課」時，底部的開始按鈕先收回原位，不要蓋住它；自己選了動作才浮出來
 if (LIVE && 'IntersectionObserver' in window) {
@@ -2413,6 +2473,7 @@ document.addEventListener('click', ev => {
   if (a.dataset.act === 'again') playAgain();
   if (a.dataset.act === 'result') toResult();
   if (a.dataset.act === 'stay') askStay();
+  if (a.dataset.act === 'goon') goOn();
   if (a.dataset.act === 'leave') askLeave();
   if (a.dataset.act === 'recam' && sess && !sess.stopped) { enterFS(); unlockAudio(); primeAwake(); healCam(sess); }
   if (a.dataset.act === 'reload') location.reload();
