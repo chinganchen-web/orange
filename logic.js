@@ -40,7 +40,8 @@ export const BROCADE = [
   { name: '搖頭擺尾去心火', kind: 'lean', alt: true, reps: 4, up: 0.13, down: 0.06, do: '兩手扶著大腿，上半身慢慢往一邊傾，再換另一邊，不用低頭', cue: '兩手扶大腿，身體慢慢往一邊傾' },
   { name: '兩手攀足固腎腰', kind: 'bend', reps: 4, up: 0.14, down: 0.06, do: '兩手順著大腿往下滑到膝蓋，身體稍微往前彎，再慢慢起來，頭不要低過腰', cue: '兩手滑到膝蓋，身體稍微往前彎' },
   { name: '攢拳怒目增氣力', kind: 'punch', alt: true, reps: 4, up: 0.62, down: 0.5, do: '兩手握拳放在腰邊，一拳慢慢往前推到胸口高，眼睛看前面，左右輪流', cue: '一拳往前推，一拳留在腰邊' },
-  { name: '背後七顛百病消', kind: 'heel', reps: 7, up: 0.05, down: 0.02, do: '手扶椅背或坐著，兩腳腳跟一起慢慢抬高，再輕輕放下，做七下', cue: '腳跟慢慢抬高，再輕輕放下' },
+  { name: '背後七顛百病消', kind: 'heel', reps: 7, up: 0.05, down: 0.02, do: '兩腳腳尖踩住，只把腳跟慢慢抬高，再輕輕放下，做七下。站著做要扶椅背；坐著做，膝蓋會自己跟著高一點點，不用抬腿', cue: '腳跟慢慢抬高，再輕輕放下',
+    doSit: '坐著就好，腳尖踩在地上不要離開，只把兩腳的腳跟慢慢抬高，再輕輕放下，做七下，不用抬腿', cueSit: '腳尖踩住，只抬腳跟' },
 ];
 
 // 少林八段錦（和緩版）：招式依 YouTube「Duck Chen」頻道「少林八段錦」。原版有弓步、彎腰到地，這裡改成不蹲、不低頭彎腰
@@ -76,6 +77,8 @@ export const stars = (reps, target) => reps <= 0 ? 0 : reps >= target ? 3 : reps
 
 const VIS = 0.5;
 const ok = p => !!p && (p.v === undefined || p.v >= VIS);
+// 腿的點：在畫面裡就算可信度低一點也用（深色褲子、坐著時常偏低）
+const okLeg = p => ok(p) || (!!p && p.v >= 0.3 && p.x > 0 && p.y > 0 && p.y < 1);
 const P = (lm, i, ar) => lm[i] && { x: lm[i].x * ar, y: lm[i].y, v: lm[i].visibility };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -183,16 +186,18 @@ function brocadeMetric(kind, lm, ar, base, dt) {
   }
   if (kind === 'kick' || kind === 'sideleg') {
     const K = [P(lm, 25, ar), P(lm, 26, ar)], A = [P(lm, 27, ar), P(lm, 28, ar)];
-    if (!A.every(ok)) return null;
+    if (!A.every(okLeg)) return null;
     // 伸腳：從正面看，腳往前伸直時腳踝會升到膝蓋附近；抬膝蓋不算
-    if (kind === 'kick') return !K.every(ok) ? null : ((A[1].y - K[1].y) - (A[0].y - K[0].y)) / T;
+    if (kind === 'kick') return !K.every(okLeg) ? null : ((A[1].y - K[1].y) - (A[0].y - K[0].y)) / T;
     // 側抬腿：腳踝往外離開髖部多遠；兩腳都張開（只是站開）不算
     const o = [lh, rh].map((h, i, a) => (A[i].x - h.x) * (Math.sign(h.x - a[1 - i].x) || 1) / T), i = o[0] >= o[1] ? 0 : 1;
     return Math.max(0, o[i] - Math.max(0, o[1 - i])) * (i ? -1 : 1);
   }
   if (kind === 'heel') {
-    const k = [P(lm, 25, ar), P(lm, 26, ar)], tr = [my];  // 站著：肩膀升高；坐著：兩邊膝蓋一起升高
-    if (k.every(ok)) tr.push(Math.max(k[0].y, k[1].y));
+    const k = [P(lm, 25, ar), P(lm, 26, ar)], tr = [my], g = standMetric(lm, ar);  // 站著：肩膀升高；坐著：兩邊膝蓋一起升高
+    if (k.every(okLeg)) tr.push(Math.max(k[0].y, k[1].y));
+    if (g !== null) { base.gap = base.gap === undefined ? g : base.gap + (g - base.gap) * (1 - Math.exp(-dt / 1)); base.sit = isSeated(base.gap, base.sit); }
+    if (base.sit && tr.length < 2) return null;           // 坐著只看膝蓋，沒入鏡就請他往後退
     if (!base.y) { base.y = tr.slice(); base.sm = tr.slice(); base.T = T; }
     let best = 0;
     tr.forEach((y, i) => {
@@ -200,8 +205,9 @@ function brocadeMetric(kind, lm, ar, base, dt) {
       base.sm[i] += (y - base.sm[i]) * (1 - Math.exp(-dt / 0.08));   // 依時間平滑，慢的裝置也不會漏數
       // 基準＝腳跟著地的高度：往下很快跟上，往上慢慢跟
       base.y[i] = base.sm[i] > base.y[i] ? base.sm[i] + (base.y[i] - base.sm[i]) * Math.exp(-dt / 0.07) : base.y[i] - 0.012 * base.T * dt;
-      best = Math.max(best, (base.y[i] - base.sm[i]) / base.T);
+      if (i || !base.sit) best = Math.max(best, (base.y[i] - base.sm[i]) / base.T);   // 坐著時挺胸、聳肩不算
     });
+    base.high = base.sit && best > 0.26;                  // 整條腿都抬起來了：提醒只要抬腳跟
     return best;
   }
   // 以下要看兩隻手
@@ -241,8 +247,10 @@ function torso(lm, ar) {
 // 膝蓋比髖部低多少（以軀幹長為單位）。站直≈0.8–1，坐著≈0–0.3，正面、側面都適用
 function legGap(lm, ar, h, k, t) {
   const H = P(lm, h, ar), K = P(lm, k, ar);
-  return ok(H) && ok(K) ? (K.y - H.y) / t : null;
+  return ok(H) && okLeg(K) ? (K.y - H.y) / t : null;
 }
+// 坐著還是站著：gap 是上面那個值平滑過的結果；prev 上次的判斷（避免在邊緣來回跳）
+export const isSeated = (gap, prev) => (prev ? gap < 0.72 : gap < 0.62);
 export function standMetric(lm, ar) {
   const t = torso(lm, ar); if (!t) return null;
   const g = [[23, 25], [24, 26]].map(([h, k]) => legGap(lm, ar, h, k, t)).filter(v => v !== null);
@@ -272,7 +280,7 @@ export function createCounter(exId, over = {}) {
     else {
       lost += dt;
       if (lost > 1) cue = !lm || !lm.length ? '找不到人，請到畫面中間'
-        : exId === 'kick' || exId === 'sideleg' ? '請讓兩隻腳都入鏡' : exId === 'stand' || FORMS[exId] ? '請讓全身入鏡（含膝蓋）' : exId === 'march' || exId === 'sway' ? '請讓腰部入鏡' : exId === 'zhuang' ? '請讓兩隻手和手肘入鏡' : '請讓手臂和腰部入鏡';
+        : exId === 'kick' || exId === 'sideleg' ? '請讓兩隻腳都入鏡' : exId === 'stand' || FORMS[exId] ? '請讓全身入鏡（含膝蓋）' : exId === 'march' ? '往後退一點，讓膝蓋也入鏡' : exId === 'sway' ? '請讓腰部入鏡' : exId === 'zhuang' ? '請讓兩隻手和手肘入鏡' : '請讓手臂和腰部入鏡';
     }
     // 只在持續做動作時累計運動時間（距上一下 8 秒內）；站樁只算站穩的時間
     if (exId === 'zhuang') { if (phase === 'up') active += dt; }
@@ -356,10 +364,10 @@ export function createCounter(exId, over = {}) {
   }
 
   // 八段錦：form 是現在第幾式，由畫面流程呼叫 setForm 換式；每一式最多數到該式的次數
-  let form = 0, formCount = 0, fArmed = true, base = { v: null, y: null };
-  function setForm(i) { form = i; formCount = 0; fArmed = true; sm = null; side = 0; base = { v: null, y: null }; phase = 'wait'; }
+  let form = 0, formReps = 0, formCount = 0, fArmed = true, base = { v: null, y: null };
+  function setForm(i, reps = 0) { form = i; formReps = reps; formCount = 0; fArmed = true; sm = null; side = 0; base = { v: null, y: null }; phase = 'wait'; }
   function brocade(lm, t, ar, dt) {
-    const F = FORMS[exId] ? FORMS[exId][form] : MOVES[exId], reps = F.reps || Infinity, seq = F.kind === 'openup' || F.kind === 'pray';
+    const F = FORMS[exId] ? FORMS[exId][form] : MOVES[exId], reps = formReps || F.reps || Infinity, seq = F.kind === 'openup' || F.kind === 'pray';
     const m = brocadeMetric(F.kind, lm, ar, base, dt);
     if (m === null) return { visible: false, progress: 0 };
     if (seq) {
@@ -377,7 +385,7 @@ export function createCounter(exId, over = {}) {
     if (!done && metric >= F.up && (fArmed || (F.alt && dir !== side)) && t - lastRep >= 0.8) {
       fArmed = false; side = dir; count++; formCount++; lastRep = t; rep = true; phase = 'up';
     }
-    const cue = F.kind === 'sidebend' && !base.up ? '兩手先舉到頭上' : F.alt && formCount > 0 && formCount < reps && metric <= F.down ? '換另一邊' : F.cue;
+    const cue = F.kind === 'sidebend' && !base.up ? '兩手先舉到頭上' : F.alt && formCount > 0 && formCount < reps && metric <= F.down ? '換另一邊' : base.high ? '腳尖踩著地就好，不用抬腿' : base.sit && F.cueSit ? F.cueSit : F.cue;
     return { visible: true, progress, rep, cue };
   }
 

@@ -1,5 +1,5 @@
 // 用模擬骨架測試計數邏輯：node tests/logic.test.mjs
-import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES } from '../logic.js';
+import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, standMetric, isSeated } from '../logic.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -110,15 +110,15 @@ check('甩手 看不到髖部也能數', run('swing', [...hold(30, { swingH: -0.
 check('分類：養生功有站樁和甩手', EXERCISES.filter(e => e.cats.includes('qigong')).map(e => e.id).join() + '|' + CATS.some(c => c.id === 'qigong'), 'brocade,shaolin,cloud,zhuang,swing|true');
 // ---------- 八段錦 ----------
 // a：左右手 [往外, 往下]（以軀幹長為單位，相對肩膀）；turn 鼻子偏移（肩寬）；bend 往前彎的角度；heel 站著腳跟抬高；kneeUp 坐著腳跟抬高
-function bpose({ L = [0.05, 0.95], R = [0.05, 0.95], turn = 0, bend = 0, heel = 0, kneeUp = 0, lean = 0 }) {
-  const T = 0.25, sw = 0.16, hY = 0.6 - heel * T, sY = hY - T * Math.cos(bend * Math.PI / 180), n = () => (Math.random() - .5) * 0.004;
+function bpose({ L = [0.05, 0.95], R = [0.05, 0.95], turn = 0, bend = 0, heel = 0, kneeUp = 0, lean = 0, sit = 0, one = 0, shrug = 0 }) {
+  const T = 0.25, sw = 0.16, hY = 0.6 + .14 * sit - heel * T, sY = hY - T * Math.cos(bend * Math.PI / 180) - shrug * T, n = () => (Math.random() - .5) * 0.004;
   const lm = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility: .9 })), put = (i, x, y) => lm[i] = { x: .5 + (x + n()) / AR, y: y + n(), visibility: .95 };
   const lx = lean * T;
   put(11, -sw / 2 + lx, sY); put(12, sw / 2 + lx, sY); put(23, -.05, hY); put(24, .05, hY);
   put(7, -.035 + lx, sY - .09); put(8, .035 + lx, sY - .09); put(0, turn * sw + lx, sY - .08);
   put(15, -sw / 2 + lx - L[0] * T, sY + L[1] * T); put(16, sw / 2 + lx + R[0] * T, sY + R[1] * T);
   put(13, -sw / 2 + lx - L[0] * T / 2, sY + L[1] * T / 2); put(14, sw / 2 + lx + R[0] * T / 2, sY + R[1] * T / 2);
-  put(25, -.05, .8 - kneeUp * T); put(26, .05, .8 - kneeUp * T);
+  put(25, -.05, .8 - kneeUp * T - one * T); put(26, .05, .8 - kneeUp * T);
   return lm;
 }
 const mix = (a, b, k) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(q => { const d = q === 'L' || q === 'R' ? [0.05, 0.95] : 0, x = a[q] ?? d, y = b[q] ?? d; return [q, Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * k) : x + (y - x) * k]; }));
@@ -143,6 +143,13 @@ BROCADE.forEach((F, f) => {
 check('八段錦第 3 式：兩手一起舉不算單舉', brun(2, FORM[0], 4), 0);
 check('八段錦第 2 式：兩手一起打開不算開弓', brun(1, [{}, { L: [0.95, 0], R: [0.95, 0] }], 4), 0);
 check('八段錦第 8 式：坐著抬腳跟也算', brun(7, [{}, { kneeUp: .09 }], 7), 7);
+check('八段錦第 8 式：真的坐著，抬腳跟 7 下', brun(7, [{ sit: 1 }, { sit: 1, kneeUp: .12 }], 7), 7);
+check('八段錦第 8 式：坐著聳肩、挺胸不算', brun(7, [{ sit: 1 }, { sit: 1, shrug: .1 }], 7), 0);
+check('八段錦第 8 式：坐著只抬一腳不算', brun(7, [{ sit: 1 }, { sit: 1, one: .3 }], 7), 0);
+check('八段錦第 8 式：站著踮腳 7 下', brun(7, [{}, { heel: .09 }], 7), 7);
+{ const c = createCounter('brocade'); c.setForm(7); let t = 0; const cues = new Set(); for (const k of [0, .12, .5]) for (let i = 0; i < 60; i++, t += 1 / 30) cues.add(c.update(bpose({ sit: 1, kneeUp: k * Math.min(1, i / 20) }), t, AR).cue);
+  check('八段錦第 8 式：坐著的提示是「只抬腳跟」，抬整條腿會提醒', [...cues].some(x => x === '腳尖踩住，只抬腳跟') && [...cues].some(x => x === '腳尖踩著地就好，不用抬腿'), true); }
+check('坐著、站著分得出來', [isSeated(standMetric(bpose({ sit: 1 }), AR)), isSeated(standMetric(bpose({}), AR))].join(), 'true,false');
 check('八段錦：只有一邊能動也能完成', brun(2, [{}, { L: [0.1, -0.95] }], 4), 4);
 check('八段錦：總次數與八式加總一致', EXERCISES.find(e => e.id === 'brocade').total, BROCADE.reduce((a, f) => a + f.reps, 0));
 check('少林八段錦：總次數與八式加總一致', EXERCISES.find(e => e.id === 'shaolin').total, SHAOLIN.reduce((a, f) => a + f.reps, 0));
