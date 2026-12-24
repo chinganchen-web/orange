@@ -449,6 +449,69 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 #play.group .meter,#play.timed .meter{display:none}
 .confetti{position:fixed;top:-20px;width:14px;height:14px;border-radius:50%;z-index:30;pointer-events:none;animation:fall 2.6s linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+/* ---------- 手機（直拿、或橫放但高度不高）：鏡頭鋪滿整個螢幕，只留必要的字浮在上面 ---------- */
+@media(max-aspect-ratio:1/1),(max-height:500px){
+  #play{display:block;padding:0;background:#0b2415}
+  .stage{position:absolute;inset:0;margin:0;border-radius:0}
+  .bar{position:absolute;z-index:4;left:0;right:0;top:0;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 18px calc(10px + env(safe-area-inset-left));background:linear-gradient(rgba(6,24,13,.82),rgba(6,24,13,0));pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  .bar>*{pointer-events:auto}
+  .bar .btn{min-height:44px;font-size:17px;padding:2px 14px;text-shadow:none;background:rgba(255,255,255,.9)}
+  .bar h2{font-size:clamp(17px,5vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar time{min-width:0;font-size:24px}
+  /* 次數在右下角、示範在左下角：上面全部留給舉起來的手 */
+  .cnt,#play.group .cnt{left:auto;top:auto;right:calc(8px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));min-width:min(26vw,190px);padding:2px 12px 6px;border-radius:22px;background:rgba(6,24,13,.62);color:#fff;box-shadow:none}
+  .cnt b,#play.group .cnt b{font-size:clamp(68px,min(24vw,24vh),120px);color:var(--sun)}
+  .cnt span{font-size:17px}
+  .meter{display:none}
+  .demo,#play.group .demo{left:calc(8px + env(safe-area-inset-left));right:auto;top:auto;bottom:calc(104px + env(safe-area-inset-bottom));width:min(30vw,230px);padding:2px 4px;border-radius:18px;background:rgba(255,255,255,.88);box-shadow:none}
+  .demo small,.demo p{display:none}
+  .cue{bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100% - 20px);padding:8px 16px;font-size:clamp(25px,7vw,40px);line-height:1.25}
+  #play.airmode .bar h2,#play.airmode .bar time{visibility:hidden}
+  .skipal{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}
+  .ovl:not(.low):not(.clear){z-index:3}
+  .ovl.low{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:10px 14px 12px}
+  .nextBox{width:100%;gap:12px}.nextBox>div{flex:1;min-width:0}
+  .nextBox b{font-size:72px}
+  .ovl.low .nextBox p{font-size:20px!important;line-height:1.35}.ovl.low .nextBox p:first-child{font-size:27px!important}
+  #play:has(.nextBox) .demo{bottom:calc(216px + env(safe-area-inset-bottom))}
+  #play:has(.nextBox) .cnt{visibility:hidden}
+  #play.resting .demo{display:none}
+  /* 果籃、課表、數字先收起來；只有大合照的 QR Code 需要時才出現 */
+  .orch{position:absolute;z-index:3;left:50%;top:calc(50% - 125px);width:min(40vw,300px);transform:translateX(-50%);padding:0;display:none}
+  .orch:has(.qrp:not([hidden])){display:block}
+  .orch>*:not(.qrp){display:none}
+  .orch .qrp:not([hidden]),.orch .qrp:has(svg):not([hidden]){position:static;display:flex;flex-direction:column;align-items:center;padding:8px;gap:2px;font-size:17px}
+  .orch .qrp svg{width:100%;height:auto;min-height:0;max-height:none;flex:none}
+  .orch .qrp b{font-size:15px;white-space:nowrap}.orch .qrp small{font-size:14px}
+}
+/* 手機橫放：示範和次數放在鏡頭兩旁的空位 */
+@media(max-height:500px) and (min-aspect-ratio:1/1){
+  .bar h2{font-size:20px}
+  .bar{padding-bottom:12px}
+  .cnt,#play.group .cnt{left:calc(6px + env(safe-area-inset-left));right:auto;top:58px;bottom:auto;min-width:0}
+  .demo,#play.group .demo,#play:has(.nextBox) .demo{left:auto;right:calc(6px + env(safe-area-inset-right));top:58px;bottom:auto;width:min(14vw,46vh)}
+  .cue{bottom:8px;font-size:24px;padding:5px 16px}
+  .skipal{bottom:62px}
+  .ovl.low{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(92%,640px)}
+  .ovl.low p{font-size:17px!important;line-height:1.3}
+  .ovl.low .btn{min-height:44px;font-size:18px;padding:2px 18px;margin-top:2px}
+  .ovl b{font-size:90px}.ovl .nextBox b{font-size:60px}
+  .snapThumb{width:70px}
+  .orch{left:calc(6px + env(safe-area-inset-left));top:62px;width:min(16vw,50vh);transform:none}
+  .orch .qrp b{font-size:15px}.orch .qrp small{display:none}
+}
+/* 平板直拿：字放大 */
+@media(max-aspect-ratio:1/1) and (min-width:700px){
+  .bar h2{font-size:32px}.bar time{font-size:32px}.bar .btn{font-size:24px;min-height:56px}
+  .cnt span{font-size:24px}
+  .cnt b,#play.group .cnt b{font-size:150px}
+  .ovl:not(.low) p{font-size:30px!important}
+  .ovl.low p{font-size:26px!important}.ovl.low .btn{font-size:28px;min-height:68px}
+  .orch .qrp b{font-size:26px}.orch .qrp small{font-size:20px}
+  .nextBox b{font-size:110px}.ovl.low .nextBox p{font-size:28px!important}.ovl.low .nextBox p:first-child{font-size:40px!important}
+  #play:has(.nextBox) .demo{bottom:250px}
+}
+@media(max-width:560px){.hero p:not(.lead){display:none}.hero #heroArt{max-height:120px}.hero{padding-top:14px}.hero .lead{margin:6px 0 10px}}
 </style>
 <div class="orch">
   <svg id="tree" viewBox="0 0 200 200" aria-label="果籃"></svg>
@@ -521,9 +584,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261223-2100';
-import { EXERCISES, CATS, BROCADE, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261223-2100';
-const APP_V = '20261223-2100';
+import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261224-1240';
+import { EXERCISES, CATS, BROCADE, byId, RULES, FLOOR, createCounter, personalUp, kcal, stars, foodFor } from './logic.js?v=20261224-1240';
+const APP_V = '20261224-1240';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -1105,7 +1168,8 @@ async function start(source, course = false) {
     if (sess.mode === 'live') {
       let stream = keptStream && keptStream.active ? keptStream : null;
       keptStream = null;
-      const big = n > 1 || innerWidth > innerHeight ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 960 }, height: { ideal: 720 } };
+      // 直拿用 4:3：左右看得比較寬，不用退那麼遠；橫放用 16:9
+      const big = innerWidth > innerHeight ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 960 }, height: { ideal: 720 } };
       if (!stream) {
         try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, ...big } }); }
         catch (e) { if (!/Overconstrained|NotFound/.test(e.name)) throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }
@@ -1154,10 +1218,11 @@ const SIL = {
 const silKind = id => (!sess.course && POSES[id][0].ch > .5 ? 'seat' : 'stand');
 const SILP = {};
 function alignSlots(G) {
-  const kind = silKind(sess.ex.id), sh = SIL[kind], n = sess.n, slotW = G.dw / n;
-  const figH = Math.min(G.dh * .86, slotW * .92 * sh.h / 100), sc = figH / sh.h, y0 = G.dy + (G.dh - figH) / 2;
+  const kind = silKind(sess.ex.id), sh = SIL[kind], n = sess.n, slotW = G.vw / n;
+  // 直拿一個人：人形留出雙手往兩旁打開的寬度，手才不會跑出畫面
+  const figH = Math.min(G.vh * .86, slotW * .92 * sh.h / 100, n === 1 ? slotW * sh.h / 145 : Infinity), sc = figH / sh.h, y0 = G.vy + (G.vh - figH) / 2;
   return Array.from({ length: n }, (_, i) => {
-    const cx = G.dx + slotW * (i + .5);
+    const cx = G.vx + slotW * (i + .5);
     return { i, kind, sc, x0: cx - 50 * sc, y0, cx, w: slotW, fw: 100 * sc, figH, sy: y0 + 45 * sc, T: 55 * sc };
   });
 }
@@ -1222,7 +1287,7 @@ function drawSilhouettes(G) {
   }
   if (hold > 0) {
     // 全部對好時，底部的進度條慢慢填滿
-    const bw = Math.min(G.dw * .6, 420 * (G.W / 700)), bh = Math.max(10, G.W / 70), bx = (G.W - bw) / 2, by = G.dy + G.dh - bh * 2.2;
+    const bw = Math.min(G.vw * .6, 420 * (G.W / 700)), bh = Math.max(10, G.W / 70), bx = (G.W - bw) / 2, by = G.vy + G.vh - bh * 2.2;
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#5be37d'; ctx.fillRect(bx, by, bw * hold, bh);
   }
 }
@@ -1261,7 +1326,7 @@ $('skipAlign').addEventListener('click', () => sess && sess.alignDone && sess.al
 function countdown() {
   return new Promise(res => {
     let k = +S.align ? (sess.n > 1 ? 6 : 5) : (sess.n > 1 ? 10 : 8); const ex = sess.ex, g = GUIDE[ex.id];
-    const draw = () => overlay(`<b>${k}</b><p><strong style="color:#ffd34f">${sess.course ? '今天的課，準備開始' : AR_GAME[ex.id]}</strong><br>請讓${sess.course ? '全身入鏡（坐著要看到膝蓋）' : ex.need}${sess.n > 1 ? `<br>大家並排，彼此隔一個手臂寬，${sess.n} 個人都要入鏡（已看到 ${Math.min(sess.seenN, sess.n)} 人）` : ''}</p><p style="font-size:19px;text-align:start">${sess.course ? '全程都可以坐著做。跟著右上角的示範，累了就休息，不要勉強。' : ex.guided ? '坐著做也可以。跟著右上角的示範，慢慢做、不要憋氣。' : g.steps.map((x, i) => `${i + 1}. ${x}`).join('<br>')}</p>`);
+    const draw = () => overlay(`<b>${k}</b><p><strong style="color:#ffd34f">${sess.course ? '今天的課，準備開始' : AR_GAME[ex.id]}</strong><br>請讓${sess.course ? '全身入鏡（坐著要看到膝蓋）' : ex.need}${sess.n > 1 ? `<br>大家並排，彼此隔一個手臂寬，${sess.n} 個人都要入鏡（已看到 ${Math.min(sess.seenN, sess.n)} 人）${PHONE.matches && innerHeight > innerWidth ? '<br><strong style="color:#ffd34f">手機橫放，畫面會更大</strong>' : ''}` : ''}</p><p style="font-size:19px;text-align:start">${sess.course ? '全程都可以坐著做。跟著爺爺奶奶的示範，累了就休息，不要勉強。' : ex.guided ? '坐著做也可以。跟著爺爺奶奶的示範，慢慢做、不要憋氣。' : g.steps.map((x, i) => `${i + 1}. ${x}`).join('<br>')}</p>`);
     const gs = sess.course ? '今天的課要開始了。全程可以坐著做，累了就休息' : ex.guided ? '八段錦，慢慢做，不要憋氣' : g.say.join('，');
     draw(); say(sess.n > 1 ? `準備，大家並排站好。${gs}` : `準備。${gs}`);
     const iv = setInterval(() => {
@@ -1326,10 +1391,16 @@ function assign(poses, now) {
 }
 
 // 螢幕座標換算（已處理鏡像）
+// 手機版面（和樣式裡的條件一樣）：鏡頭鋪滿整個螢幕
+const PHONE = matchMedia('(max-aspect-ratio:1/1),(max-height:500px)');
 function frameGeom() {
   const W = cv.width, H = cv.height, vw = vid.videoWidth || 1, vh = vid.videoHeight || 1;
-  const k = Math.min(W / vw, H / vh), dw = vw * k, dh = vh * k;
-  return { W, H, dw, dh, dx: (W - dw) / 2, dy: (H - dh) / 2, mir: mirrored() };
+  const fit = Math.min(W / vw, H / vh), fill = Math.max(W / vw, H / vh);
+  // 手機直拿、一個人玩：放大到鋪滿，左右切掉一點也沒關係（辨識還是看完整的畫面）；多人不切，免得旁邊的人不見
+  const k = PHONE.matches && H > W && sess && sess.n === 1 ? Math.min(fill, fit * (vw > vh ? 1.6 : 1.3)) : fit, dw = vw * k, dh = vh * k;
+  const dx = (W - dw) / 2, dy = (H - dh) / 2;
+  // vx, vy, vw, vh 是螢幕上真的看得到的範圍；人形和按鈕都要放在這裡面
+  return { W, H, dw, dh, dx, dy, vx: Math.max(0, dx), vy: Math.max(0, dy), vw: Math.min(W, dw), vh: Math.min(H, dh), mir: mirrored() };
 }
 const mapper = (lm, G) => i => { const q = lm[i]; let x = G.dx + q.x * G.dw; if (G.mir) x = G.W - x; return { x, y: G.dy + q.y * G.dh, v: (q.visibility ?? 1) > 0.5 }; };
 function bodyFrame(P) {
@@ -1391,7 +1462,9 @@ function reachUpdate(p, P, B, t, now) {
   const R = 0.45 * B.sw + 0.9 * B.T, hitR = Math.max(0.42 * B.sw, 14);
   if (!rc.tgt && now >= rc.at) reachSpawn(p, now, rc.closer || 1);
   if (rc.tgt) {
-    const tx = B.mx + rc.tgt.ux * R, ty = B.my + rc.tgt.uy * R;
+    // 柑橘一定要落在看得到的範圍內
+    const G = frameGeom(), mg = Math.max(B.sw * .6, 20), top = PHONE.matches ? G.H * .1 : 0;
+    const tx = Math.max(G.vx + mg, Math.min(G.vx + G.vw - mg, B.mx + rc.tgt.ux * R)), ty = Math.max(G.vy + mg, top + mg, Math.min(G.vy + G.vh - mg, B.my + rc.tgt.uy * R));
     p.ar.tg = [{ x: tx, y: ty, r: B.sw }];
     const hands = [15, 16, 19, 20].map(P).filter(h => h.v);
     const dmin = Math.min(...hands.map(h => Math.hypot(h.x - tx, h.y - ty)), Infinity);
@@ -1440,7 +1513,7 @@ function arPick(p, st) {
   for (const i of picks) { const t = A.tg[i]; if (!t) continue; if (!isReach()) A.gone[i] = now; burst(t, cols); flyToBasket(t.x, t.y); }
 }
 function flyToBasket(x, y) {
-  const r = cv.getBoundingClientRect(), d = cv.width / r.width || 1, b = $('tree').getBoundingClientRect();
+  const r = cv.getBoundingClientRect(), d = cv.width / r.width || 1, tr = $('tree').getBoundingClientRect(), b = tr.width ? tr : $('cnt').getBoundingClientRect();   // 手機沒有果籃時，柑橘飛進次數裡
   const sx = r.left + x / d, sy = r.top + y / d, el = document.createElement('div');
   el.className = 'fly'; el.style.left = `${sx}px`; el.style.top = `${sy}px`;
   document.body.appendChild(el);
@@ -1474,6 +1547,8 @@ function draw(got, G) {
       if (B) {
         if (!isReach()) {
           const tg = arTargets(P, B);
+          // 柑橘不要被螢幕邊緣切掉
+          tg.forEach(t => { const m = t.r * .5; t.x = Math.max(G.vx + m, Math.min(G.vx + G.vw - m, t.x)); });
           if (tg.length !== A.tg.length) A.tg = tg.map(t => ({ ...t }));
           else A.tg.forEach((t, i) => { t.x += (tg[i].x - t.x) * .3; t.y += (tg[i].y - t.y) * .3; t.r += (tg[i].r - t.r) * .3; });
         }
@@ -1605,12 +1680,14 @@ function courseNext(t) {
   if (c.i === COURSE.length - 1) { overlay(''); renderCourse(); $('play').classList.remove('resting'); confetti(); return wrapUp('今天的課完成了！'); }
   c.i++; courseSwitch(t);
 }
+// 手機看不到課表，右上角改顯示這一段還剩多久
+const courseClock = t => (PHONE.matches && sess.course.left !== null ? mmss(Math.ceil(Math.max(0, sess.course.left))) : mmss(t));
 // 回傳 true 表示現在可以計數
 function courseTick(t) {
   const c = sess.course;
   if (c.i < 0) { c.last = t; courseNext(t); return false; }
   const dt = Math.max(0, Math.min(.5, t - c.last)); c.last = t;
-  $('pClock').textContent = mmss(t);
+  $('pClock').textContent = courseClock(t);
   // 畫面上沒有人就暫停，回來再繼續（休息時不用）
   c.away = sess.seenN || !COURSE[c.i].ex ? 0 : (c.away || 0) + dt;
   if (c.away > 6) {
@@ -1688,7 +1765,7 @@ function tickUI(t) {
   if (cue && /換到近一點/.test(cue)) sess.cueUntil = performance.now() + 1800, sess.cueHold = cue;
   if (sess.cueHold && performance.now() < sess.cueUntil) cue = sess.cueHold;
   if ($('cue').textContent !== cue) $('cue').textContent = cue;
-  $('pClock').textContent = sess.ex.timed && !sess.course ? mmss(Math.max(0, sess.ex.timed - t)) : mmss(t);
+  $('pClock').textContent = sess.ex.timed && !sess.course ? mmss(Math.max(0, sess.ex.timed - t)) : sess.course ? courseClock(t) : mmss(t);
   $('sAct').textContent = mmss(Math.max(0, ...P.map(pActive)));
   const kcNow = P.reduce((s, p) => s + pKcal(p), 0);
   $('sKcal').textContent = kcNow.toFixed(1);
@@ -1730,12 +1807,22 @@ function endOff() { if (sess) sess.endB = null; }
 function endTick(poses, G, now) {
   const bodies = poses.map(lm => { const P = mapper(lm, G); return { P, B: bodyFrame(P) }; }).filter(b => b.B);
   if (!bodies.length) { if (sess.endB) sess.endB.seen = false; return; }
-  const rb = bodies.map(b => b).sort((p, q) => q.B.mx - p.B.mx)[0], B = rb.B, P = rb.P;
+  // 圓圈和身體之間一定留空：手放在腿上休息時不會碰到。先放最右邊那個人的右邊，沒位置就放最左邊那個人的左邊；
+  // 兩邊都沒位置就先不出現，左上角的「結束」還是可以按
+  const o = bodies.slice().sort((p, q) => q.B.mx - p.B.mx), rMin = Math.min(G.vw, G.vh) * .055;
+  let pick = null;
+  for (const side of [1, -1]) {
+    const { B, P } = o[side > 0 ? 0 : o.length - 1], sx = side > 0 ? Math.max(B.ls.x, B.rs.x) : Math.min(B.ls.x, B.rs.x);
+    const room = (side > 0 ? G.vx + G.vw - sx : sx - G.vx) - B.T * .4;
+    if (room / 2.4 >= rMin) { pick = { B, P, sx, side, room: room / 2.4 }; break; }
+  }
+  if (!pick) { sess.endB = null; return; }
+  const { B, P, sx, side } = pick, r = Math.min(pick.room, Math.max(rMin, B.T * .32));
   const hy = P(23).v && P(24).v ? (P(23).y + P(24).y) / 2 : B.my + B.T;
-  const r = Math.max(Math.min(G.dw, G.dh) * .055, B.T * .32);
-  let x = Math.max(B.ls.x, B.rs.x) + B.T * 1.05, y = hy + B.T * .12;
-  x = Math.max(G.dx + r * 1.2, Math.min(G.dx + G.dw - r * 1.2, x)); y = Math.max(G.dy + r * 1.4, Math.min(G.dy + G.dh - r * 1.4, y));
-  const e = sess.endB || (sess.endB = { x, y, r, t0: 0 });
+  let x = sx + side * B.T * 1.05, y = hy + B.T * .12;
+  x = Math.max(G.vx + r * 1.2, Math.min(G.vx + G.vw - r * 1.2, x)); y = Math.max(G.vy + r * 1.4, Math.min(G.vy + G.vh - r * 1.4, y));
+  if (sess.endB && sess.endB.side !== side) sess.endB = null;
+  const e = sess.endB || (sess.endB = { x, y, r, side, t0: 0 });
   const hands = bodies.flatMap(b => [15, 16, 19, 20].map(i => b.P(i)).filter(q => q.v));
   const inside = hands.some(h => Math.hypot(h.x - e.x, h.y - e.y) < e.r * 1.2);
   if (!inside) { e.x += (x - e.x) * .2; e.y += (y - e.y) * .2; e.r += (r - e.r) * .2; }
@@ -1774,18 +1861,18 @@ function airTick(poses, G, now) {
   const hands = bodies.flatMap(b => [15, 16, 19, 20].map(i => b.P(i)).filter(q => q.v));
   if (!a.lock) {
     // 圓圈放在最左邊那個人的左手邊、最右邊那個人的右手邊，肩膀稍高的地方，手往旁邊伸就碰得到
-    const m = Math.min(G.dw, G.dh);
-    let r = Math.max(m * .085, 30), L = { x: G.dx + G.dw * .18, y: G.dy + G.dh * .32 }, R = { x: G.dx + G.dw * .82, y: L.y };
+    const m = Math.min(G.vw, G.vh);
+    let r = Math.max(m * .085, 30), L = { x: G.vx + G.vw * .18, y: G.vy + G.vh * .32 }, R = { x: G.vx + G.vw * .82, y: L.y };
     if (bodies.length) {
       const o = bodies.map(b => b.B).sort((p, q) => p.mx - q.mx), lb = o[0], rb = o[o.length - 1];
       L = { x: Math.min(lb.ls.x, lb.rs.x) - lb.T * 1.05, y: lb.my - lb.T * .35 };
       R = { x: Math.max(rb.ls.x, rb.rs.x) + rb.T * 1.05, y: rb.my - rb.T * .35 };
-      r = Math.max(r, Math.min(lb.T, rb.T) * .42);
+      r = Math.min(Math.max(r, Math.min(lb.T, rb.T) * .42), G.vw * .16);
     }
     const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     a.btns.forEach((b, i) => {
       const t = i === 0 ? L : R;
-      t.x = cl(t.x, G.dx + r * 1.15, G.dx + G.dw - r * 1.15); t.y = cl(t.y, G.dy + r * 1.4, G.dy + G.dh - r * 1.6);
+      t.x = cl(t.x, G.vx + r * 1.15, G.vx + G.vw - r * 1.15); t.y = cl(t.y, G.vy + r * 1.4, G.vy + G.vh - r * 1.6);
       if (b.x === null) Object.assign(b, { x: t.x, y: t.y, r });
       else { b.x += (t.x - b.x) * .25; b.y += (t.y - b.y) * .25; b.r += (r - b.r) * .25; }
     });
@@ -1837,8 +1924,8 @@ function takePhoto() {
     if (k > 0) return tickP();
     clearInterval(iv); overlay('');
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height;
-      try { snap.getContext('2d').drawImage(cv, 0, 0); } catch {}
+      const G = frameGeom(), snap = document.createElement('canvas'); snap.width = Math.round(G.vw); snap.height = Math.round(G.vh);   // 只留鏡頭畫面，不要旁邊的黑邊
+      try { snap.getContext('2d').drawImage(cv, -G.vx, -G.vy); } catch {}
       const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 600);
       say('拍好了！'); confetti();
       setTimeout(() => finish(snap), 500);
