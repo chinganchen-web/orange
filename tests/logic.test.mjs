@@ -1,5 +1,5 @@
 // 用模擬骨架測試計數邏輯：node tests/logic.test.mjs
-import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, standMetric, isSeated, planCourse, avoidSet, skipForms, AVOID, PLAN, makeQuiz, treeState, weekDays, dayStr, THINK } from '../logic.js';
+import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, standMetric, isSeated, planCourse, dayNo, avoidSet, skipForms, AVOID, PLAN, makeQuiz, treeState, weekDays, dayStr, THINK } from '../logic.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -205,8 +205,14 @@ check('星星', [stars(0, 10), stars(3, 10), stars(6, 10), stars(10, 10)].join()
   check('課表：保護肩膀', names({ shoulder: 1 }), 'cloud,march,brocade,rest,swing,sway,think,zhuang');
   check('課表：比較累', names({ low: 1 }), 'wings,march,brocade,rest,sway,zhuang');
   check('課表：比較累時八段錦每式 4 下', planCourse({ low: 1 }).segs.find(q => q.ex === 'brocade').reps, 4);
+  const n1 = b => planCourse(b, 1).segs.map(q => q.ex || 'rest').join();
+  check('課表：輪到動腦摘果的那天', n1({}), 'wings,march,brocade,rest,swing,sway,quiz,zhuang');
+  check('課表：兩種日子一樣長', [0, 1].map(d => planCourse({}, d).segs.reduce((a, q) => a + (q.sec || 0), 0)).join(), '410,410');
+  check('課表：動腦日＋保護下背，動腦摘果不重複', n1({ back: 1 }), 'wings,march,brocade,rest,swing,quiz,reach,zhuang');
+  check('課表：動腦日＋保護肩膀', n1({ shoulder: 1 }), 'cloud,march,brocade,rest,swing,sway,quiz,zhuang');
+  check('課表：隔天輪流，跨月跨年也不會連兩天', Array.from({ length: 400 }, (_, i) => dayNo(new Date(2026, 11, 26 + i)) % 2).every((v, i) => v === (i + 1) % 2), true);
   let bad = [];
-  for (let m = 0; m < 16; m++) { const b = { low: m & 1, knee: m & 2, back: m & 4, shoulder: m & 8 }, no = avoidSet(b), g = planCourse(b).segs, ex = g.filter(q => q.ex).map(q => q.ex);
+  for (const dd of [0, 1]) for (let m = 0; m < 16; m++) { const b = { low: m & 1, knee: m & 2, back: m & 4, shoulder: m & 8 }, no = avoidSet(b), g = planCourse(b, dd).segs, ex = g.filter(q => q.ex).map(q => q.ex);
     if (ex.some(e => no.has(e)) || new Set(ex).size !== ex.length || ex.length < 3 || !ex.includes('brocade') || ex.at(-1) !== 'zhuang') bad.push(m);
     for (const f of ['brocade', 'shaolin']) if (8 - skipForms(f, b).size < 1 && !(f === 'shaolin')) bad.push(`${f}${m}`); }
   check('課表：16 種身體狀況都排得出來，沒有要避開的動作、沒有重複', bad.join(), '');

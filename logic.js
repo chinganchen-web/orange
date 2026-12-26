@@ -97,13 +97,16 @@ export const PLAN = [
   { ex: 'sway', sec: 60, kind: '遊戲', alt: ['quiz'] }, { ex: 'reach', sec: 60, kind: '遊戲', alt: ['think', 'quiz'], more: true },
   { ex: 'zhuang', sec: 60, name: '收操：抱球深呼吸' },
 ];
+// 第二個遊戲隔天輪流：打柑橘、動腦摘果。dayNo 是從某一天算起的第幾天（用當地日期），單數天做動腦摘果
+export const dayNo = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 // 依身體狀況排課：要避開的換成別的動作，沒得換就跳過；比較累時少兩段（more），八段錦每式 4 下
-export function planCourse(body = {}) {
+export function planCourse(body = {}, day = 0) {
   const no = avoidSet(body), segs = [], swaps = [];
   for (const q of PLAN) {
     if (body.low && q.more) continue;
     if (!q.ex) { segs.push({ name: q.name, sec: q.sec }); continue; }
     let ex = q.ex;
+    if (ex === 'reach' && day % 2 && !segs.some(s => s.ex === 'quiz')) ex = 'quiz';   // 前面已經換成動腦摘果時，照原本的打柑橘
     if (no.has(ex)) { ex = (q.alt || []).find(a => !no.has(a) && !segs.some(s => s.ex === a)); swaps.push({ from: q.ex, to: ex || '' }); if (!ex) continue; }
     const seg = { ex }; if (q.sec) seg.sec = q.sec;
     if (q.kind) seg.name = `${q.kind}：${byId(ex).name}`; else if (q.name) seg.name = q.name;

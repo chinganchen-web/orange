@@ -718,9 +718,9 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 </section>
 
 <script type="module">
-import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261226-1437';
-import { EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, byId, RULES, FLOOR, createCounter, standMetric, isSeated, BODY, avoidSet, skipForms, planCourse, makeQuiz, THINK, treeState, TREE_GOAL, weekDays, dayStr, personalUp, kcal, stars, foodFor } from './logic.js?v=20261226-1437';
-const APP_V = '20261226-1437';
+import { parseId, testCloud, uploadPhoto, qrSVG, errText } from './cloud.js?v=20261226-1501';
+import { EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, byId, RULES, FLOOR, createCounter, standMetric, isSeated, BODY, avoidSet, skipForms, planCourse, dayNo, makeQuiz, THINK, treeState, TREE_GOAL, weekDays, dayStr, personalUp, kcal, stars, foodFor } from './logic.js?v=20261226-1501';
+const APP_V = '20261226-1501';
 {
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -1100,7 +1100,7 @@ const LIVE = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) &
 function bodyNow() { const b = store.get('ldd-body-v1', null); return b && b.d === today() ? b : {}; }
 const bodyOf = () => (sess && !sess.stopped && sess.body) || bodyNow();
 // 今天的課：課表在 logic.js 的 PLAN，依身體狀況排（planCourse）
-let COURSE = planCourse(bodyNow()).segs;
+let COURSE = planCourse(bodyNow(), dayNo()).segs;
 const segEx = c => (c.ex === 'brocade' && S.bro === 'shaolin' && !bodyOf().shoulder ? 'shaolin' : c.ex);   // 課表的八段錦用哪一套，在進階設定選；保護肩膀時用一般的八段錦（少林版手要舉高的式子太多）
 const courseName = c => c.name || byId(segEx(c)).name;
 const K_COURSE = +window.__courseK || 1;   // 測試時縮短時間用
@@ -1114,7 +1114,7 @@ const segTime = c => (!c.sec ? `每式 ${c.reps || courseReps()} 下` : c.sec ==
 const renderCourseList = () => { $('courseList').innerHTML = COURSE.map((c, i) => `<li>${i + 1}. ${courseName(c)}<small>${segTime(c)}</small></li>`).join(''); $('courseMin').textContent = courseMins(); };
 const CN8 = '一二三四五六七八';
 function renderBody() {
-  const b = bodyNow(), pl = planCourse(b), nm = id => byId(id).name;
+  const b = bodyNow(), pl = planCourse(b, dayNo()), nm = id => byId(id).name;
   COURSE = pl.segs;
   $('body').innerHTML = BODY.map(q => `<button type="button" data-b="${q.id}" aria-pressed="${!!b[q.id]}">${q.name}</button>`).join('');
   const q = COURSE.find(c => c.ex === 'brocade'), sk = [...skipForms(segEx(q), b)].sort((x, y) => x - y), out = pl.swaps.map(w => (w.to ? `${nm(w.from)}換成${nm(w.to)}` : `${nm(w.from)}先不做`));
@@ -1510,7 +1510,7 @@ let lastCourse = false, lastOpt = null;
 async function start(source, course = false, res = null, opt = null) {
   lastCourse = course; lastOpt = opt;
   const body = res && res.body ? res.body : bodyNow();
-  if (course) COURSE = res && res.plan ? res.plan : planCourse(body).segs;
+  if (course) COURSE = res && res.plan ? res.plan : planCourse(body, dayNo()).segs;
   qrRound++; showQR(''); halt('');
   enterFS(); unlockAudio(); if (source === 'live') primeAwake();
   const ex = byId(opt ? opt.ex : course ? COURSE[0].ex : res && res.solo ? res.solo : S.ex), n = opt ? 1 : Math.max(1, Math.min(4, +(res ? res.n : S.players) || 1));
