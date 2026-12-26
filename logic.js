@@ -15,6 +15,11 @@ export const EXERCISES = [
   { id: 'march', cats: ['seat', 'leg'], name: '原地踏步', tip: '左右膝蓋輪流抬高，坐著也可以', need: '腰部到膝蓋入鏡', seated: true, met: 3.5, metRef: '0211360 椅子運動' },
   { id: 'sway', cats: ['seat', 'balance', 'game'], name: '搖果樹', tip: '身體慢慢往左、往右傾，頭去碰兩邊的柑橘', need: '上半身和腰部入鏡', seated: true, game: true, met: 2.8, metRef: '0219160 椅子瑜伽' },
   { id: 'reach', cats: ['seat', 'arm', 'balance', 'game'], name: '打柑橘', tip: '伸手去碰畫面裡冒出來的柑橘，左右上下都有', need: '上半身入鏡，兩邊留出伸手的空間', seated: true, game: true, timed: 60, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  // 動腦：quiz 用手碰答案；think 一邊踏步一邊想（as：計數方式和哪個動作一樣）
+  { id: 'quiz', cats: ['brain', 'seat', 'arm', 'game'], name: '動腦摘果', tip: '看題目，伸手去碰對的答案，停一下就摘到', need: '上半身入鏡，兩邊留出伸手的空間', seated: true, game: true, timed: 60, total: 8, met: 2.8, metRef: '0219160 椅子瑜伽' },
+  { id: 'think', as: 'march', cats: ['brain', 'seat', 'leg'], name: '邊踏步邊想', tip: '一邊踏步，一邊想題目，把答案大聲說出來', need: '腰部到膝蓋入鏡', seated: true, timed: 60, total: 40, met: 3.5, metRef: '0211360 椅子運動' },
+  // 體能小測驗：不放在動作清單裡，從首頁「體能小測驗」進去
+  { id: 'chair30', as: 'stand', hide: true, test: true, cats: [], name: '30 秒坐站', tip: '雙手交叉放胸前，30 秒內站起來、坐下，做幾次都可以', need: '全身入鏡，側面拍最準', seated: false, timed: 30, met: 3.0, metRef: '0205160 深蹲（輕度）' },
   // 八段錦：八式照順序帶著做，每一式做完自動換下一式。強度取太極拳（椅子）2.8（八段錦實測約 2.8–3.1 MET，受試者為中年人）
   { id: 'brocade', cats: ['qigong', 'seat', 'arm', 'balance'], name: '八段錦', tip: '八式照順序跟著做，做完一式自動換下一式', need: '全身入鏡（坐著要看到膝蓋）', seated: true, guided: true, total: 35, met: 2.8, metRef: '0221160 太極拳（椅子）' },
   { id: 'shaolin', cats: ['qigong', 'seat', 'arm', 'balance'], name: '少林八段錦', tip: '另一套八式，後三式不一樣；做完一式自動換下一式', need: '全身入鏡（坐著要看到膝蓋）', seated: true, guided: true, total: 31, met: 2.8, metRef: '0221160 太極拳（椅子）' },
@@ -27,7 +32,7 @@ export const EXERCISES = [
 // 分類：長輩依「怎麼做」或「練哪裡」挑動作
 export const CATS = [
   { id: 'all', name: '全部' }, { id: 'seat', name: '坐著做' }, { id: 'arm', name: '手臂肩膀' },
-  { id: 'leg', name: '腿部力量' }, { id: 'balance', name: '平衡' }, { id: 'qigong', name: '養生功' }, { id: 'game', name: '小遊戲' },
+  { id: 'leg', name: '腿部力量' }, { id: 'balance', name: '平衡' }, { id: 'qigong', name: '養生功' }, { id: 'brain', name: '動腦' }, { id: 'game', name: '小遊戲' },
 ];
 
 // 八段錦八式（給長輩的和緩版：不蹲馬步、不低頭彎到腳、腳跟輕輕放下）
@@ -69,6 +74,88 @@ export const MOVES = {
 
 export const byId = id => EXERCISES.find(e => e.id === id) || EXERCISES[0];
 
+// ---------- 今日身體狀況：哪些動作今天先避開 ----------
+// 依動作用到哪裡分的，偏保守；不是醫療建議，正式使用前請物理治療師看過
+export const BODY = [
+  { id: 'low', name: '今天比較累' }, { id: 'knee', name: '保護膝蓋' }, { id: 'back', name: '保護下背' }, { id: 'shoulder', name: '保護肩膀' },
+];
+export const AVOID = {
+  knee: ['stand', 'march', 'think', 'sideleg', 'kick', 'chair30'],
+  back: ['sidebend', 'sway', 'stand', 'sideleg', 'cloud', 'chair30'],
+  shoulder: ['arms', 'openup', 'wings', 'reach', 'sidebend'],
+};
+// 八段錦裡要跳過的式子（從 0 算）：下背避開傾身、前彎、轉身；肩膀避開手舉高、往旁邊推
+const AVOID_FORMS = { brocade: { back: [4, 5], shoulder: [0, 1, 2] }, shaolin: { back: [3, 4, 5], shoulder: [0, 1, 2, 3, 6, 7] } };
+const PARTS = ['knee', 'back', 'shoulder'];
+export const avoidSet = (body = {}) => new Set(PARTS.filter(k => body[k]).flatMap(k => AVOID[k]));
+export const skipForms = (exId, body = {}) => new Set(PARTS.filter(k => body[k]).flatMap(k => (AVOID_FORMS[exId] || {})[k] || []));
+
+// 今天的課：課表（ex 動作、sec 秒數；沒有 ex 的是休息；八段錦做完才換下一段）。kind 是段落名稱，alt 是要避開時改做什麼
+export const PLAN = [
+  { ex: 'wings', sec: 40, kind: '暖身', alt: ['cloud', 'kick'] }, { ex: 'march', sec: 40, kind: '暖身', alt: ['openup', 'cloud'] },
+  { ex: 'brocade' }, { name: '休息喝水', sec: 60 }, { ex: 'swing', sec: 90, more: true },
+  { ex: 'sway', sec: 60, kind: '遊戲', alt: ['quiz'] }, { ex: 'reach', sec: 60, kind: '遊戲', alt: ['think', 'quiz'], more: true },
+  { ex: 'zhuang', sec: 60, name: '收操：抱球深呼吸' },
+];
+// 依身體狀況排課：要避開的換成別的動作，沒得換就跳過；比較累時少兩段（more），八段錦每式 4 下
+export function planCourse(body = {}) {
+  const no = avoidSet(body), segs = [], swaps = [];
+  for (const q of PLAN) {
+    if (body.low && q.more) continue;
+    if (!q.ex) { segs.push({ name: q.name, sec: q.sec }); continue; }
+    let ex = q.ex;
+    if (no.has(ex)) { ex = (q.alt || []).find(a => !no.has(a) && !segs.some(s => s.ex === a)); swaps.push({ from: q.ex, to: ex || '' }); if (!ex) continue; }
+    const seg = { ex }; if (q.sec) seg.sec = q.sec;
+    if (q.kind) seg.name = `${q.kind}：${byId(ex).name}`; else if (q.name) seg.name = q.name;
+    if (ex === 'brocade' && body.low) seg.reps = 4;
+    segs.push(seg);
+  }
+  return { segs, swaps };
+}
+
+// ---------- 動腦題 ----------
+// 兩個答案選一個，答案都在 3 個字以內，電視上看得清楚
+const PICK = [
+  ['哪一個是水果？', '柑橘', '高麗菜'], ['哪一個是水果？', '草莓', '蘿蔔'], ['哪一個是蔬菜？', '空心菜', '西瓜'], ['哪一個是蔬菜？', '地瓜葉', '芭樂'],
+  ['哪一個會飛？', '燕子', '水牛'], ['哪一個會飛？', '蝴蝶', '烏龜'], ['哪一個在水裡游？', '鯉魚', '公雞'], ['哪一個比較重？', '大象', '兔子'], ['哪一個跑得快？', '馬', '蝸牛'],
+  ['下雨天要帶什麼？', '雨傘', '枕頭'], ['冬天睡覺要蓋什麼？', '棉被', '報紙'], ['夏天吹什麼？', '電風扇', '暖爐'], ['吃飯要用什麼？', '筷子', '剪刀'], ['喝茶要用什麼？', '茶杯', '梳子'],
+  ['早上見面要說？', '早安', '晚安'], ['睡覺前要說？', '晚安', '早安'], ['過年要說？', '恭喜', '再見'], ['端午節吃什麼？', '粽子', '月餅'], ['中秋節吃什麼？', '月餅', '粽子'], ['元宵節吃什麼？', '湯圓', '粽子'],
+  ['哪一個在苗栗？', '三義', '鹿港'], ['哪一個在苗栗？', '南庄', '淡水'], ['哪一個在苗栗？', '大湖', '墾丁'], ['苗栗大湖出名的是？', '草莓', '鳳梨'], ['苗栗公館出名的是？', '紅棗', '蓮霧'], ['苗栗三義出名的是？', '木雕', '陶瓷'],
+  ['蜜蜂會做什麼？', '蜂蜜', '牛奶'], ['剪頭髮要去哪裡？', '理髮店', '菜市場'], ['寄信要去哪裡？', '郵局', '麵店'], ['一年有幾個月？', '12', '10'], ['一個星期有幾天？', '7', '5'],
+];
+// 紅配綠有人分不清楚，不放在同一題
+const COLORS = [['黃色', '#ffd34f'], ['藍色', '#2f6fd0'], ['紅色', '#e5392f'], ['綠色', '#2f9a55']], CPAIR = [[0, 1], [1, 0], [0, 2], [2, 0], [1, 2], [2, 1], [1, 3], [3, 1], [0, 3], [3, 0]];
+export function makeQuiz(rand = Math.random, used = new Set()) {
+  const int = n => Math.floor(rand() * n), swap = rand() < 0.5;
+  const mk = (kind, key, q, say, good, bad, col) => ({ kind, key, q, say, a: swap ? [bad, good] : [good, bad], ok: swap ? 1 : 0, ...(col ? { col: swap ? [col[1], col[0]] : col } : {}) });
+  for (let k = 0; ; k++) {
+    const r = rand(); let q;
+    if (r < 0.22) { const a = 1 + int(9), b = 1 + int(9), d = 1 + int(2), v = a + b, w = v - d > 0 && rand() < 0.5 ? v - d : v + d; q = mk('calc', `${a}+${b}`, `${a} ＋ ${b} ＝ ？`, `${a}加${b}，等於多少？`, String(v), String(w)); }
+    else if (r < 0.32) { const a = 5 + int(10), b = 1 + int(4), v = a - b, w = v + (rand() < 0.5 ? 1 : 2); q = mk('calc', `${a}-${b}`, `${a} － ${b} ＝ ？`, `${a}減${b}，等於多少？`, String(v), String(w)); }
+    else if (r < 0.44) { const a = 10 + int(80), b = a + 1 + int(9), big = rand() < 0.5; q = mk('size', `${a}/${b}`, big ? '碰比較大的數字' : '碰比較小的數字', big ? '碰比較大的數字' : '碰比較小的數字', String(big ? b : a), String(big ? a : b)); }
+    else if (r < 0.58) { const [g, b] = CPAIR[int(CPAIR.length)]; q = mk('color', `c${g}${b}`, `碰${COLORS[g][0]}的球`, `碰${COLORS[g][0]}的球`, '', '', [COLORS[g][1], COLORS[b][1]]); }
+    else { const i = int(PICK.length), [t, g, b] = PICK[i]; q = mk('pick', `p${i}`, t, t, g, b); }
+    if (!used.has(q.key) || k > 60) return q;
+  }
+}
+// 邊踏步邊想：每 15 秒換一題，沒有對錯，說出來就好
+export const THINK = ['水果', '青菜', '動物', '花', '苗栗的地名', '早餐吃的東西', '廚房裡的東西', '會飛的東西', '家人的名字', '老歌的歌名', '過年吃的菜', '交通工具', '客家菜', '小時候玩的遊戲', '紅色的東西', '圓的東西'];
+
+// ---------- 這週的柑橘樹：大家一起動一動，幫樹澆水 ----------
+export const TREE_GOAL = 20;
+const STAGES = [[0, '種子'], [1, '發芽'], [5, '長葉子'], [10, '長高了'], [14, '開花'], [TREE_GOAL, '結果']];
+// d：這週一共幾滴水。滿 20 滴收成一棵，再種下一棵
+export function treeState(d) {
+  const full = d > 0 && d % TREE_GOAL === 0, now = full ? TREE_GOAL : d % TREE_GOAL, i = STAGES.reduce((a, s, k) => (now >= s[0] ? k : a), 0), nx = STAGES[i + 1];
+  return { now, stage: i, name: STAGES[i][1], next: nx ? nx[1] : '', need: nx ? nx[0] - now : 0, done: Math.floor(d / TREE_GOAL) };
+}
+export const dayStr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// 這週從星期一開始的七天
+export function weekDays(now = new Date()) {
+  const m = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
+  return Array.from({ length: 7 }, (_, i) => dayStr(new Date(m.getFullYear(), m.getMonth(), m.getDate() + i)));
+}
+
 // 大卡 = MET60+ × 2.7 mL/kg/min × 體重(kg) × 分鐘 × 5 kcal/L ÷ 1000
 export const kcal = (met, kg, seconds) => met * 2.7 * kg * (seconds / 60) / 200;
 
@@ -99,9 +186,10 @@ export const RULES = {
   swing: { up: 0.30, down: 0.10, lo: -0.05, hi: 0.55, minGap: 0.6 },
   zhuang: { up: 1, down: 0, lo: 0, hi: 1, grace: 0.8 },
 };
+RULES.think = RULES.march; RULES.chair30 = RULES.stand;
 
 // 個人化難度：試做時做到的最大幅度 × 85% 當門檻，但不低於下限、不高於原本門檻
-export const FLOOR = { arms: 100, wings: 55, stand: 0.48, march: 0.11, sway: 0.12, swing: 0.18 };
+export const FLOOR = { arms: 100, wings: 55, stand: 0.48, march: 0.11, think: 0.11, sway: 0.12, swing: 0.18 };   // 坐站測驗每個人標準要一樣，不調整門檻
 export function personalUp(exId, peak) {
   const R = RULES[exId];
   if (!R || !(peak > R.lo)) return R ? R.up : null;
@@ -258,6 +346,7 @@ export function standMetric(lm, ar) {
 }
 
 export function createCounter(exId, over = {}) {
+  exId = byId(exId).as || exId;
   const R = { ...(RULES[exId] || RULES.arms), ...over };
   let count = 0, armed = false, phase = 'wait', sm = null, lastRep = -1e9;
   let active = 0, prevT = null, lost = 0, metric = 0, side = 0;
@@ -285,7 +374,7 @@ export function createCounter(exId, over = {}) {
     // 只在持續做動作時累計運動時間（距上一下 8 秒內）；站樁只算站穩的時間
     if (exId === 'zhuang') { if (phase === 'up') active += dt; }
     else if (count > 0 && t - lastRep < 8) active += dt;
-    return { count, rep, progress, cue, visible, phase, active, metric, side, formCount, step: base.step || 0 };
+    return { count, rep, progress, cue, visible, phase, active, metric, side, formCount, armed, step: base.step || 0 };
   }
 
   function single(lm, t, ar) {

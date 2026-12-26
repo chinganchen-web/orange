@@ -1,5 +1,5 @@
 // 用模擬骨架測試計數邏輯：node tests/logic.test.mjs
-import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, standMetric, isSeated } from '../logic.js';
+import { createCounter, kcal, stars, foodFor, qty, personalUp, EXERCISES, CATS, BROCADE, SHAOLIN, FORMS, MOVES, standMetric, isSeated, planCourse, avoidSet, skipForms, AVOID, PLAN, makeQuiz, treeState, weekDays, dayStr, THINK } from '../logic.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -195,6 +195,40 @@ for (const id of Object.keys(MOVES)) check(`${byIdName(id)}：站著不動 20 �
 function byIdName(id) { return EXERCISES.find(e => e.id === id).name; }
 
 check('星星', [stars(0, 10), stars(3, 10), stars(6, 10), stars(10, 10)].join(), '0,1,2,3');
+
+// ---------- 今日身體狀況、課表 ----------
+{ const names = b => planCourse(b).segs.map(q => q.ex || 'rest').join();
+  check('課表：沒有要避開時照原本', names({}), 'wings,march,brocade,rest,swing,sway,reach,zhuang');
+  check('課表：原本的段落名稱和秒數', planCourse({}).segs.map(q => `${q.name || ''}${q.sec || ''}`).join('|'), '暖身：展翅擴胸40|暖身：原地踏步40||休息喝水60|90|遊戲：搖果樹60|遊戲：打柑橘60|收操：抱球深呼吸60');
+  check('課表：保護膝蓋', names({ knee: 1 }), 'wings,openup,brocade,rest,swing,sway,reach,zhuang');
+  check('課表：保護下背', names({ back: 1 }), 'wings,march,brocade,rest,swing,quiz,reach,zhuang');
+  check('課表：保護肩膀', names({ shoulder: 1 }), 'cloud,march,brocade,rest,swing,sway,think,zhuang');
+  check('課表：比較累', names({ low: 1 }), 'wings,march,brocade,rest,sway,zhuang');
+  check('課表：比較累時八段錦每式 4 下', planCourse({ low: 1 }).segs.find(q => q.ex === 'brocade').reps, 4);
+  let bad = [];
+  for (let m = 0; m < 16; m++) { const b = { low: m & 1, knee: m & 2, back: m & 4, shoulder: m & 8 }, no = avoidSet(b), g = planCourse(b).segs, ex = g.filter(q => q.ex).map(q => q.ex);
+    if (ex.some(e => no.has(e)) || new Set(ex).size !== ex.length || ex.length < 3 || !ex.includes('brocade') || ex.at(-1) !== 'zhuang') bad.push(m);
+    for (const f of ['brocade', 'shaolin']) if (8 - skipForms(f, b).size < 1 && !(f === 'shaolin')) bad.push(`${f}${m}`); }
+  check('課表：16 種身體狀況都排得出來，沒有要避開的動作、沒有重複', bad.join(), '');
+  check('八段錦：保護下背跳過第 5、6 式', [...skipForms('brocade', { back: 1 })].join(), '4,5'); }
+// ---------- 動腦題 ----------
+{ let bad = 0, long = 0, L = 0, rg = 0; const kinds = {}; const used = new Set(); let dup = 0;
+  for (let i = 0; i < 4000; i++) { const q = makeQuiz(); kinds[q.kind] = (kinds[q.kind] || 0) + 1; L += q.ok === 0;
+    if (q.a.some(x => [...x].length > 3) || [...q.q].length > 11) long++;
+    if (q.kind === 'color' ? q.col[0] === q.col[1] : q.a[0] === q.a[1]) bad++;
+    if (q.kind === 'calc') { const m = q.q.match(/(\d+) ([＋－]) (\d+)/), v = m[2] === '＋' ? +m[1] + +m[3] : m[1] - m[3]; if (+q.a[q.ok] !== v || +q.a[1 - q.ok] < 0) bad++; }
+    if (q.kind === 'size') { const big = q.q.includes('大'), [g, w] = [+q.a[q.ok], +q.a[1 - q.ok]]; if (big ? g <= w : g >= w) bad++; }
+    if (q.kind === 'color') { const n = { 黃: '#ffd34f', 藍: '#2f6fd0', 紅: '#e5392f', 綠: '#2f9a55' }[q.q[1]]; if (q.col[q.ok] !== n) bad++; if (q.col.includes('#e5392f') && q.col.includes('#2f9a55')) rg++; } }
+  for (let i = 0; i < 30; i++) { const q = makeQuiz(Math.random, used); if (used.has(q.key)) dup++; used.add(q.key); }
+  check('動腦題 4000 題：答案都對', bad, 0); check('動腦題：字數不超過', long, 0); check('動腦題：紅綠不同題', rg, 0);
+  check('動腦題：對的答案左右各半', L > 1800 && L < 2200, true); check('動腦題：四類都有', Object.keys(kinds).sort().join(), 'calc,color,pick,size'); check('動腦題：30 題不重複', dup, 0); }
+// ---------- 柑橘樹、星期 ----------
+check('柑橘樹：各階段', [0, 1, 5, 10, 14, 19, 20, 21, 40].map(d => { const s = treeState(d); return `${s.name}${s.need}/${s.done}`; }).join(), '種子1/0,發芽4/0,長葉子5/0,長高了4/0,開花6/0,開花1/0,結果0/1,發芽4/1,結果0/2');
+check('這週七天從星期一開始', weekDays(new Date(2026, 11, 27)).join(), '2026-12-21,2026-12-22,2026-12-23,2026-12-24,2026-12-25,2026-12-26,2026-12-27');
+check('跨年的一週', weekDays(new Date(2027, 0, 1)).join().slice(0, 32), '2026-12-28,2026-12-29,2026-12-30');
+// ---------- 新動作的計數 ----------
+{ const c = createCounter('chair30'); let t = 0; for (let k = 0; k < 6; k++) for (const sit of [1, 0]) for (let i = 0; i < 40; i++, t += 1 / 30) c.update(bpose({ sit }), t, AR); check('30 秒坐站：計數和椅子坐站一樣', c.count, 6); }
+check('邊踏步邊想：題目沒有重複', new Set(THINK).size, THINK.length);
 
 let fail = 0;
 for (const [n, g, w, pass] of results) { console.log(pass ? 'PASS' : 'FAIL', n, '→', g, typeof w === 'function' ? '' : `(預期 ${w})`); if (!pass) fail++; }
